@@ -33,7 +33,7 @@ npm run preview
 
 ```bash
 npx wrangler login
-npx wrangler d1 create casher        # copy the database_id it prints into wrangler.jsonc
+npx wrangler d1 create casher        # copy the database_id it prints into wrangler.jsonc and commit it (it isn't a secret)
 npm run db:remote                    # applies migrations/ to the production database
 
 npx wrangler secret put SESSION_SECRET      # a long random string
