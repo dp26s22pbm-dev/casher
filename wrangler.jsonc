@@ -17,8 +17,8 @@
     {
       "binding": "DB",
       "database_name": "casher",
-      // Replace with the id printed by `npx wrangler d1 create casher`.
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      // Not a secret. Printed by `npx wrangler d1 create casher`; must be committed so CI can deploy.
+      "database_id": "2ccb93a7-bbf6-43f6-9178-61d032eefcdb",
       "migrations_dir": "migrations"
     }
   ]

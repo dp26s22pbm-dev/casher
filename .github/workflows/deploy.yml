@@ -30,6 +30,13 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Check wrangler.jsonc has a real D1 database id
+        run: |
+          if grep -q REPLACE_WITH wrangler.jsonc; then
+            echo "::error file=wrangler.jsonc::database_id is still a placeholder. Commit the id printed by 'wrangler d1 create casher'."
+            exit 1
+          fi
+
       - run: npm ci
       - run: npx prisma generate
       - run: npx tsc --noEmit
