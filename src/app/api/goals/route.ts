@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { isValidCharity } from "@/lib/charities";
 
@@ -14,6 +14,7 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
+  const db = await getDb();
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!user.paymentMethodId) {

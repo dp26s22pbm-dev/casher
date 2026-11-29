@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "casher",
+  "main": "worker.ts",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+
+  // Penalty settlement: calls POST /api/cron/settle every 5 minutes (see worker.ts).
+  "triggers": { "crons": ["*/5 * * * *"] },
+
+  // casher.live must already be a zone on this Cloudflare account.
+  "routes": [{ "pattern": "casher.live", "custom_domain": true }],
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "casher",
+      // Replace with the id printed by `npx wrangler d1 create casher`.
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -2,16 +2,24 @@
 
 Set a goal, a deadline, a penalty amount and a cause. Mark the goal done before the deadline and nothing happens. Miss it and your saved card is charged, with the penalty recorded against the cause you picked.
 
-## Run it
+Runs on Cloudflare Workers (Next.js through OpenNext) with a D1 database. A cron trigger checks for missed goals every 5 minutes.
+
+## Run it locally
 
 ```bash
 cp .env.example .env
 npm install
-npm run db:push
+npm run db:local     # creates the local D1 database
 npm run dev
 ```
 
-With no Stripe keys in `.env`, the app uses a **mock payment provider**: no card is ever charged, which is handy for trying the flow.
+Open http://localhost:3000. With no Stripe keys in `.env`, the app uses a **mock payment provider**: no card is ever charged.
+
+To run the real Worker locally, including the cron trigger:
+
+```bash
+npm run preview
+```
 
 ### Stripe (test mode)
 
@@ -19,14 +27,38 @@ With no Stripe keys in `.env`, the app uses a **mock payment provider**: no card
 2. Use Stripe's test card `4242 4242 4242 4242` when adding a card.
 3. Nothing real is charged until you switch to live keys.
 
+## Deploy to Cloudflare (casher.live)
+
+`casher.live` must be a zone in your Cloudflare account; `wrangler.jsonc` attaches it to the Worker as a custom domain.
+
+```bash
+npx wrangler login
+npx wrangler d1 create casher        # copy the database_id it prints into wrangler.jsonc
+npm run db:remote                    # applies migrations/ to the production database
+
+npx wrangler secret put SESSION_SECRET      # a long random string
+npx wrangler secret put CRON_SECRET         # another long random string
+npx wrangler secret put STRIPE_SECRET_KEY   # optional; omit to stay on the mock provider
+
+# NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is baked in at build time, so set it in .env first.
+npm run deploy
+```
+
+The Worker refuses to sign sessions if `SESSION_SECRET` is missing in production.
+
 ## How it works
 
 - **Card on file**: a Stripe SetupIntent saves the card for off-session use.
-- **Settlement**: `settleOverdueGoals` (`src/lib/settle.ts`) marks overdue goals as missed and charges the card. Each goal is claimed with an atomic status change and a Stripe idempotency key (`penalty_<goalId>`), so it can never be charged twice.
-- **When it runs**: on every dashboard load (fine for development), and via `POST /api/cron/settle` with `Authorization: Bearer $CRON_SECRET`. In production, call that endpoint from a scheduler every few minutes. `npm run settle` does the same from the command line.
+- **Settlement**: `settleOverdueGoals` (`src/lib/settle.ts`) marks overdue goals as missed and charges the card. Each goal is claimed with an atomic status change and a Stripe idempotency key (`penalty_<goalId>`), so it can't be charged twice.
+- **When it runs**: every 5 minutes from the Worker's cron trigger (`worker.ts` calls `POST /api/cron/settle` with `CRON_SECRET`), and on each dashboard load.
 - **Recurring goals** (daily/weekly) create the next occurrence when completed or missed.
 - **No escape hatch**: a goal can only be removed within 10 minutes of creating it.
 - A failed charge or a missing card is recorded on the penalty (`failed`, `no_payment_method`) and shown in the history.
+- Passwords are hashed with PBKDF2 (Web Crypto), which runs natively on Workers.
+
+## Changing the schema
+
+Edit `prisma/schema.prisma`, then add a new SQL file to `migrations/` (for example with `npx prisma migrate diff --from-schema-datamodel <old> --to-schema-datamodel prisma/schema.prisma --script`), apply it with `npm run db:local` and `npm run db:remote`, and run `npx prisma generate`.
 
 ## Where the money goes
 

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { getPaymentProvider } from "@/lib/payments";
 import { settleOverdueGoals } from "@/lib/settle";
@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 const GRACE_MS = 10 * 60 * 1000;
 
 export default async function Dashboard() {
+  const db = await getDb();
   const user = await getUser();
   if (!user) redirect("/");
 
