@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { getPaymentProvider } from "@/lib/payments";
 
 export async function POST() {
+  const db = await getDb();
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const provider = getPaymentProvider();

@@ -1,13 +1,17 @@
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
-import bcrypt from "bcryptjs";
-import { db } from "./db";
+import { getDb } from "./db";
+export { hashPassword, verifyPassword } from "./password";
 
 const COOKIE = "casher_session";
-const key = () => new TextEncoder().encode(process.env.SESSION_SECRET || "dev-only-secret-change-me");
+const key = () => {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET is not set");
+  }
+  return new TextEncoder().encode(secret || "dev-only-secret-change-me");
+};
 
-export const hashPassword = (pw: string) => bcrypt.hash(pw, 10);
-export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
 
 export async function createSession(userId: string) {
   const token = await new SignJWT({ sub: userId })
@@ -33,7 +37,7 @@ export async function getUser() {
   try {
     const { payload } = await jwtVerify(token, key());
     if (!payload.sub) return null;
-    return await db.user.findUnique({ where: { id: payload.sub } });
+    return await (await getDb()).user.findUnique({ where: { id: payload.sub } });
   } catch {
     return null;
   }

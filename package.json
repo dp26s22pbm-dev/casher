@@ -5,12 +5,16 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
-    "start": "next start",
-    "db:push": "prisma db push",
-    "settle": "tsx scripts/settle.ts",
+    "db:local": "wrangler d1 migrations apply casher --local",
+    "db:remote": "wrangler d1 migrations apply casher --remote",
+    "preview": "prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --include-runtime=false --env-interface CloudflareEnv cloudflare-env.d.ts",
     "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
+    "@prisma/adapter-d1": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "@stripe/react-stripe-js": "^7.1.0",
     "@stripe/stripe-js": "^10.4.0",
@@ -32,6 +36,7 @@
     "prisma": "^6.19.3",
     "tailwindcss": "^3.4.19",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.169.1"
   }
 }
