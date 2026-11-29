@@ -9,6 +9,7 @@ import CardSetup from "@/components/CardSetup";
 import GoalForm from "@/components/GoalForm";
 import GoalActions from "@/components/GoalActions";
 import LogoutButton from "@/components/LogoutButton";
+import AutoRefresh from "@/components/AutoRefresh";
 import LocalTime from "@/components/LocalTime";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,7 @@ export default async function Dashboard() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-10">
+      <AutoRefresh deadlines={active.map((g) => g.deadline.toISOString())} />
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">Casher</h1>
         <div className="flex items-center gap-3">
