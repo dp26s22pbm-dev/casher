@@ -1,0 +1,20 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getUser } from "@/lib/auth";
+
+const GRACE_MS = 10 * 60 * 1000;
+
+// Deleting is only allowed in a short grace window (typos), otherwise the
+// penalty could be dodged by deleting the goal.
+export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const user = await getUser();
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const { id } = await ctx.params;
+  const goal = await db.goal.findFirst({ where: { id, userId: user.id } });
+  if (!goal) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (goal.status !== "active" || Date.now() - goal.createdAt.getTime() > GRACE_MS) {
+    return NextResponse.json({ error: "Goals can only be removed within 10 minutes of creating them." }, { status: 403 });
+  }
+  await db.goal.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
+}

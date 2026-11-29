@@ -1,0 +1,74 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { PrismaClient } from "@prisma/client";
+import { MockProvider, type PaymentProvider } from "./payments";
+import { settleOverdueGoals, completeGoal, nextDeadline } from "./settle";
+
+const db = new PrismaClient({ datasources: { db: { url: "file:./test.db" } } });
+const past = (h: number) => new Date(Date.now() - h * 3600_000);
+const future = (h: number) => new Date(Date.now() + h * 3600_000);
+
+async function mkUser(card: boolean) {
+  const email = `t${Math.random()}@x.com`;
+  return db.user.create({
+    data: { email, passwordHash: "x", stripeCustomerId: card ? "cus" : null, paymentMethodId: card ? "pm" : null },
+  });
+}
+const mkGoal = (userId: string, deadline: Date, recurrence = "none") =>
+  db.goal.create({ data: { userId, title: "Run", penaltyCents: 1000, charityId: "eff", deadline, recurrence } });
+
+test("missed goal is charged once and recorded", async () => {
+  const u = await mkUser(true);
+  const g = await mkGoal(u.id, past(1));
+  const p = new MockProvider();
+  assert.equal((await settleOverdueGoals(db, p)).filter((r) => r.goalId === g.id).length, 1);
+  assert.equal((await settleOverdueGoals(db, p)).filter((r) => r.goalId === g.id).length, 0); // idempotent
+  const pen = await db.penalty.findUniqueOrThrow({ where: { goalId: g.id } });
+  assert.equal(pen.status, "succeeded");
+  assert.equal(pen.amountCents, 1000);
+  assert.equal((await db.goal.findUniqueOrThrow({ where: { id: g.id } })).status, "missed");
+});
+
+test("future goals are not charged", async () => {
+  const u = await mkUser(true);
+  const g = await mkGoal(u.id, future(5));
+  await settleOverdueGoals(db, new MockProvider());
+  assert.equal((await db.goal.findUniqueOrThrow({ where: { id: g.id } })).status, "active");
+});
+
+test("completed goal avoids penalty; recurring rolls forward", async () => {
+  const u = await mkUser(true);
+  const g = await mkGoal(u.id, future(5), "daily");
+  assert.deepEqual(await completeGoal(db, u.id, g.id), { ok: true });
+  assert.equal(await db.penalty.count({ where: { goalId: g.id } }), 0);
+  assert.equal(await db.goal.count({ where: { userId: u.id, status: "active" } }), 1);
+});
+
+test("cannot complete after the deadline", async () => {
+  const u = await mkUser(true);
+  const g = await mkGoal(u.id, past(1));
+  assert.equal((await completeGoal(db, u.id, g.id)).ok, false);
+});
+
+test("declined charge is recorded as failed", async () => {
+  const u = await mkUser(true);
+  const g = await mkGoal(u.id, past(1));
+  const declining: PaymentProvider = { ...new MockProvider(), name: "mock", createSetup: async () => ({ customerId: "", clientSecret: null }), finalizeSetup: async () => { throw new Error(); }, charge: async () => ({ ok: false, error: "card_declined" }) };
+  await settleOverdueGoals(db, declining);
+  const pen = await db.penalty.findUniqueOrThrow({ where: { goalId: g.id } });
+  assert.equal(pen.status, "failed");
+  assert.equal(pen.errorMessage, "card_declined");
+});
+
+test("no card on file is recorded", async () => {
+  const u = await mkUser(false);
+  const g = await mkGoal(u.id, past(1));
+  await settleOverdueGoals(db, new MockProvider());
+  assert.equal((await db.penalty.findUniqueOrThrow({ where: { goalId: g.id } })).status, "no_payment_method");
+});
+
+test("recurring next deadline skips past now", () => {
+  const n = nextDeadline(past(24 * 10), "daily", new Date());
+  assert.ok(n && n > new Date());
+  assert.equal(nextDeadline(new Date(), "none"), null);
+});
