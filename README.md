@@ -46,6 +46,18 @@ npm run deploy
 
 The Worker refuses to sign sessions if `SESSION_SECRET` is missing in production.
 
+### Automatic deploys
+
+`.github/workflows/deploy.yml` deploys whenever something is merged to `main`: it installs, type-checks, runs the tests, applies any new D1 migrations, then builds and deploys. If the tests fail, nothing is deployed. You can also run it by hand from the repo's Actions tab.
+
+One-time setup in GitHub (repo Settings, Secrets and variables, Actions):
+
+1. Create a Cloudflare API token (Cloudflare dashboard, My Profile, API Tokens, Create Token, "Edit Cloudflare Workers" template) and add **Edit D1** permission if the template doesn't include it. Save it as the secret `CLOUDFLARE_API_TOKEN`.
+2. Save your Cloudflare account ID (shown on the Workers & Pages overview page) as the secret `CLOUDFLARE_ACCOUNT_ID`.
+3. Optional, for Stripe test or live mode: add the variable `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (a variable, not a secret; publishable keys are public).
+
+`STRIPE_SECRET_KEY`, `SESSION_SECRET` and `CRON_SECRET` stay as Worker secrets (`npx wrangler secret put`). They live in Cloudflare and the workflow never touches them.
+
 ## How it works
 
 - **Card on file**: a Stripe SetupIntent saves the card for off-session use.
