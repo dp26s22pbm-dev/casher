@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  email              String   @unique
+  passwordHash       String
+  stripeCustomerId   String?
+  paymentMethodId    String?
+  cardBrand          String?
+  cardLast4          String?
+  createdAt          DateTime @default(now())
+  goals              Goal[]
+  penalties          Penalty[]
+}
+
+model Goal {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String
+  description   String    @default("")
+  penaltyCents  Int
+  charityId     String
+  deadline      DateTime
+  recurrence    String    @default("none") // none | daily | weekly
+  status        String    @default("active") // active | completed | missed
+  completedAt   DateTime?
+  settledAt     DateTime?
+  createdAt     DateTime  @default(now())
+  penalty       Penalty?
+
+  @@index([userId, status])
+  @@index([status, deadline])
+}
+
+model Penalty {
+  id               String   @id @default(cuid())
+  goalId           String   @unique
+  goal             Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountCents      Int
+  charityId        String
+  status           String   // succeeded | failed | no_payment_method
+  providerRef      String?
+  errorMessage     String?
+  createdAt        DateTime @default(now())
+}
