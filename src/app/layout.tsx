@@ -2,6 +2,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import AtmStage from "@/components/atm/AtmStage";
+import BackgroundAudio from "@/components/BackgroundAudio";
 
 const atm = localFont({ src: "./fonts/ShareTechMono.ttf", variable: "--font-atm", display: "swap" });
 
@@ -13,6 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={atm.variable}>
       <body>
         <AtmStage>{children}</AtmStage>
+        <BackgroundAudio />
       </body>
     </html>
   );
