@@ -6,7 +6,7 @@ Runs on Cloudflare Workers (Next.js through OpenNext) with a D1 database. A cron
 
 ## The interface
 
-The whole app lives inside the screen of an ATM. `public/atm.jpg` is the photo; `src/components/atm/AtmStage.tsx` and `src/app/globals.css` scale it so the CRT glass in the photo sits under the live screen, and every page renders inside that glass. On landscape windows the ATM body shows around the screen; on portrait phones the screen fills the window. If you swap the photo, update the glass coordinates (centre 772, 820; 535 x 436 px) and the 1493 x 2000 size in the `.atm-photo` rules.
+The whole app lives inside the screen of an ATM. `public/atm.webp` is the photo (the original JPEG, de-blocked and upscaled 2x); `src/components/atm/AtmStage.tsx` and `src/app/globals.css` scale it so the CRT glass in the photo sits under the live screen, and every page renders inside that glass. On landscape windows the ATM body shows around the screen; on portrait phones the screen fills the window. If you swap the photo, update the glass coordinates (centre 772, 820; 535 x 436 px) and the 1493 x 2000 size in the `.atm-photo` rules.
 
 ## Run it locally
 
