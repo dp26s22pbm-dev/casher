@@ -21,16 +21,15 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
 /* ------------------------------------------------------------------ */
 .atm-stage {
   --pad: clamp(10px, 5.5vmin, 60px);
-  /* Pulled back so the ATM body and the boombox show around the glass (about 42% of the window width). */
+  /* Pulled back so the ATM body shows around the glass. 47.5vw keeps both boombox speakers on screen
+     (the speaker's far edge is ~215 photo px from the glass-centred left edge) and 66svh keeps the card
+     reader above the bottom edge; 360px is the smallest the screen text stays comfortable at. */
   --w: min(
-    max(min(42vw, 66svh), min(520px, calc(100vw - 2 * var(--pad)))),
+    max(min(47.5vw, 66svh), min(360px, calc(100vw - 2 * var(--pad)))),
     calc((100svh - 2 * var(--pad)) * 1.23),
     calc(100vw - 2 * var(--pad))
   );
   --h: calc(var(--w) / 1.23);
-  /* Vertical centre of the glass. Sits higher on short windows so the lower panel, with the card slot
-     (about 177 photo px below the glass), stays in view; never above the top margin, never below centre. */
-  --cy: max(calc(var(--h) / 2 + 12px), min(50%, calc(100svh - 177 * var(--u) - var(--h) / 2)));
   --u: max(calc(var(--w) / 531), calc(var(--h) / 433), calc(100vw / 1440), calc(100svh / 1640));
   position: fixed;
   inset: 0;
@@ -44,14 +43,13 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
     --pad: 8px;
     --w: calc(100vw - 2 * var(--pad));
     --h: calc(100svh - 2 * var(--pad));
-    --cy: 50%;
   }
 }
 
 .atm-photo {
   position: absolute;
   left: calc(50% - 772.5 * var(--u));
-  top: calc(var(--cy) - 820 * var(--u));
+  top: calc(50% - 820 * var(--u));
   width: calc(1493 * var(--u));
   height: calc(2000 * var(--u));
   background: url("/atm.webp") 0 0 / 100% 100% no-repeat;
@@ -66,7 +64,7 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
 .atm-housing {
   position: absolute;
   left: 50%;
-  top: var(--cy);
+  top: 50%;
   width: calc(546 * var(--u));
   height: calc(446 * var(--u));
   transform: translate(-50%, -50%);
@@ -80,7 +78,7 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
   --frame: clamp(8px, calc(var(--w) * 0.028), 30px);
   position: absolute;
   left: 50%;
-  top: var(--cy);
+  top: 50%;
   width: var(--w);
   height: var(--h);
   transform: translate(-50%, -50%);
