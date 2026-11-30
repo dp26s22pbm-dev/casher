@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CHARITIES } from "@/lib/charities";
+import { MIN_PENALTY_DOLLARS, MAX_PENALTY_DOLLARS } from "@/lib/limits";
 
 export default function GoalForm({ disabled }: { disabled: boolean }) {
   const router = useRouter();
@@ -51,8 +52,8 @@ export default function GoalForm({ disabled }: { disabled: boolean }) {
           <input id="deadline" name="deadline" type="datetime-local" required className="input" />
         </div>
         <div>
-          <label className="label" htmlFor="penaltyDollars">Penalty (USD)</label>
-          <input id="penaltyDollars" name="penaltyDollars" type="number" min={1} max={500} step="1" defaultValue={10} required className="input" />
+          <label className="label" htmlFor="penaltyDollars">{`Penalty (USD, min $${MIN_PENALTY_DOLLARS})`}</label>
+          <input id="penaltyDollars" name="penaltyDollars" type="number" min={MIN_PENALTY_DOLLARS} max={MAX_PENALTY_DOLLARS} step="1" defaultValue={10} required className="input" />
         </div>
         <div>
           <label className="label" htmlFor="charityId">Money goes to</label>
