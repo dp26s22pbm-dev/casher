@@ -168,7 +168,7 @@ export default function CardSetup({
         <>
           <ConsentBox agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
           <div className="row">
-            <button className="key ghost" onClick={() => { setStep("idle"); setAgreed(false); setError(""); }} disabled={busy}>Cancel</button>
+            <button className="key ghost !w-auto" onClick={() => { setStep("idle"); setAgreed(false); setError(""); }} disabled={busy}>Cancel</button>
             <button className="key center grow" onClick={start} disabled={!agreed || busy}>
               {busy ? "Please wait..." : "Continue"}
             </button>
