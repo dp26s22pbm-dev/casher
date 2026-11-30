@@ -3,14 +3,19 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { getPaymentProvider } from "@/lib/payments";
+import { CONSENT_VERSION } from "@/lib/consent";
 
-const schema = z.object({ setupIntentId: z.string().optional() });
+const schema = z.object({ setupIntentId: z.string().optional(), consent: z.literal(true) });
 
 export async function POST(req: Request) {
   const db = await getDb();
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  const body = schema.parse(await req.json().catch(() => ({})));
+  const parsed = schema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Authorize charges to save a card." }, { status: 400 });
+  }
+  const body = parsed.data;
   const provider = getPaymentProvider();
   try {
     const pm = await provider.finalizeSetup(body.setupIntentId ?? "");
@@ -20,6 +25,8 @@ export async function POST(req: Request) {
         paymentMethodId: pm.paymentMethodId,
         cardBrand: pm.brand,
         cardLast4: pm.last4,
+        consentAt: new Date(),
+        consentVersion: CONSENT_VERSION,
         // Mock provider returns a fixed customer id; keep the one we created.
         stripeCustomerId: provider.name === "stripe" ? pm.customerId : user.stripeCustomerId,
       },

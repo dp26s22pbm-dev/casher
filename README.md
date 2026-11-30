@@ -69,6 +69,7 @@ One-time setup in GitHub (repo Settings, Secrets and variables, Actions):
 - **When it runs**: every 5 minutes from the Worker's cron trigger (`worker.ts` calls `POST /api/cron/settle` with `CRON_SECRET`), and on each dashboard load.
 - **Recurring goals** (daily/weekly) create the next occurrence when completed or missed.
 - **No escape hatch**: a goal can only be removed within 10 minutes of creating it.
+- **Charge authorization**: before a card is saved, the user ticks a checkbox next to the wording in `src/lib/consent.ts` (and Stripe adds its own mandate text under the card field). The server stores when they agreed and which wording version they saw (`User.consentAt`, `User.consentVersion`), refuses to save a card without it, and refuses to create goals until it is on record. Accounts whose card predates this are asked to authorize without re-entering the card. If you change the wording, change `CONSENT_VERSION` in the same commit.
 - A failed charge or a missing card is recorded on the penalty (`failed`, `no_payment_method`) and shown in the history.
 - Passwords are hashed with PBKDF2 (Web Crypto), which runs natively on Workers.
 
