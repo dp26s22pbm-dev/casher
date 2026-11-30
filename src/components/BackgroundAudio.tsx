@@ -1,12 +1,37 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const TRACKS = ["/audio/Automatic_radio.mp3"];
+const MUTE_KEY = "casher:muted";
 
-/** Plays a random track from a random point on page load. Browsers block sound until the visitor interacts, so it falls back to the first click, tap, or keypress. */
+/** The two boombox speakers in the 1493x2000 photo: centre x, centre y, radius (photo pixels). */
+const SPEAKERS = [
+  { cx: 295, cy: 628, r: 72 },
+  { cx: 25, cy: 628, r: 72 },
+];
+
+/**
+ * Plays a random track from a random point on page load, and makes the boombox speakers a mute toggle.
+ * Browsers block sound until the visitor interacts, so it falls back to the first click, tap, or keypress.
+ * Render inside .atm-stage so the speaker buttons share the photo's coordinate system.
+ */
 export default function BackgroundAudio() {
   const ref = useRef<HTMLAudioElement>(null);
+  const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(MUTE_KEY) === "1") setMuted(true);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (ref.current) ref.current.muted = muted;
+    try {
+      localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
+    } catch {}
+  }, [muted]);
 
   useEffect(() => {
     const audio = ref.current;
@@ -38,5 +63,39 @@ export default function BackgroundAudio() {
     };
   }, []);
 
-  return <audio ref={ref} preload="metadata" />;
+  function toggle() {
+    const audio = ref.current;
+    // If the browser blocked autoplay, the first press should start the music rather than mute it.
+    if (audio && audio.paused) {
+      setMuted(false);
+      audio.muted = false;
+      audio.play().catch(() => {});
+      return;
+    }
+    setMuted((m) => !m);
+  }
+
+  return (
+    <>
+      <audio ref={ref} preload="metadata" />
+      {SPEAKERS.map((s, i) => (
+        <button
+          key={i}
+          type="button"
+          className="atm-speaker"
+          data-muted={muted}
+          aria-label={muted ? "Turn sound on" : "Mute sound"}
+          aria-pressed={muted}
+          title={muted ? "Sound off (click to turn on)" : "Sound on (click to mute)"}
+          onClick={toggle}
+          style={{
+            left: `calc(50% + ${s.cx - s.r - 772.5} * var(--u))`,
+            top: `calc(50% + ${s.cy - s.r - 820} * var(--u))`,
+            width: `calc(${s.r * 2} * var(--u))`,
+            height: `calc(${s.r * 2} * var(--u))`,
+          }}
+        />
+      ))}
+    </>
+  );
 }
