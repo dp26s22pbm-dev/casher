@@ -12,7 +12,7 @@ const SPEAKERS = [
 ];
 
 /**
- * Plays a random track from a random point on page load, and makes the boombox speakers a mute toggle.
+ * Plays a random track from a random point on page load, and makes the boombox speakers (or, on phones where the screen covers them, a corner icon) a mute toggle.
  * Browsers block sound until the visitor interacts, so it falls back to the first click, tap, or keypress.
  * Render inside .atm-stage so the speaker buttons share the photo's coordinate system.
  */
@@ -78,6 +78,26 @@ export default function BackgroundAudio() {
   return (
     <>
       <audio ref={ref} preload="metadata" />
+      <button
+        type="button"
+        className="atm-mute-icon"
+        data-muted={muted}
+        aria-label={muted ? "Turn sound on" : "Mute sound"}
+        aria-pressed={muted}
+        onClick={toggle}
+      >
+        <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" />
+          {muted ? (
+            <path d="m16 9 5 6m0-6-5 6" />
+          ) : (
+            <>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+              <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+            </>
+          )}
+        </svg>
+      </button>
       {SPEAKERS.map((s, i) => (
         <button
           key={i}
