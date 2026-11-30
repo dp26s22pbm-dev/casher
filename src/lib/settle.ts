@@ -118,3 +118,59 @@ export async function completeGoal(db: PrismaClient, userId: string, goalId: str
   }
   return { ok: true as const };
 }
+
+/** Penalty statuses that mean the user still owes the money. */
+export const UNPAID_STATUSES = ["failed", "no_payment_method"];
+
+export async function unpaidPenalties(db: PrismaClient, userId: string) {
+  const rows = await db.penalty.findMany({ where: { userId, status: { in: UNPAID_STATUSES } } });
+  return { count: rows.length, cents: rows.reduce((n, p) => n + p.amountCents, 0) };
+}
+
+export type RetryResult = { paidCents: number; failedCents: number; error: string | null };
+
+/**
+ * Charges every unpaid penalty to the card the user just saved. The Stripe idempotency key
+ * includes the card, so the same card can never be charged twice for one penalty, even if
+ * two saves race, and a different card gets a fresh attempt. The database update only
+ * applies while the penalty is still unpaid.
+ */
+export async function retryUnpaidPenalties(
+  db: PrismaClient,
+  provider: PaymentProvider,
+  user: { id: string; stripeCustomerId: string | null; paymentMethodId: string | null },
+): Promise<RetryResult> {
+  const result: RetryResult = { paidCents: 0, failedCents: 0, error: null };
+  if (!user.stripeCustomerId || !user.paymentMethodId) return result;
+
+  const unpaid = await db.penalty.findMany({
+    where: { userId: user.id, status: { in: UNPAID_STATUSES } },
+    include: { goal: true },
+    orderBy: { createdAt: "asc" },
+  });
+
+  for (const p of unpaid) {
+    const r = await provider.charge({
+      customerId: user.stripeCustomerId,
+      paymentMethodId: user.paymentMethodId,
+      amountCents: p.amountCents,
+      description: `Casher penalty (unpaid, retried): "${p.goal.title}" → ${charityName(p.charityId)}`,
+      idempotencyKey: `penalty_${p.goalId}_card_${user.paymentMethodId}`,
+    });
+    if (r.ok) {
+      const u = await db.penalty.updateMany({
+        where: { id: p.id, status: { in: UNPAID_STATUSES } },
+        data: { status: "succeeded", providerRef: r.ref, errorMessage: null },
+      });
+      if (u.count) result.paidCents += p.amountCents;
+    } else {
+      await db.penalty.updateMany({
+        where: { id: p.id, status: { in: UNPAID_STATUSES } },
+        data: { status: "failed", errorMessage: r.error },
+      });
+      result.failedCents += p.amountCents;
+      result.error = r.error;
+    }
+  }
+  return result;
+}
