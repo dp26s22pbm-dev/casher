@@ -43,6 +43,7 @@ export default async function DashboardPage() {
     <Dashboard
       email={fresh.email}
       card={fresh.cardLast4 ? { brand: fresh.cardBrand ?? "card", last4: fresh.cardLast4 } : null}
+      consented={!!fresh.consentAt}
       mock={provider.name === "mock"}
       active={active.map(view)}
       history={history.map(view)}

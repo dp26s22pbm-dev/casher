@@ -25,6 +25,7 @@ export type GoalView = {
 type Props = {
   email: string;
   card: { brand: string; last4: string } | null;
+  consented: boolean;
   mock: boolean;
   active: GoalView[];
   history: GoalView[];
@@ -34,7 +35,7 @@ type Props = {
 
 type Screen = "menu" | "goals" | "new" | "history" | "card" | "bye";
 
-export default function Dashboard({ email, card, mock, active, history, atStakeCents, chargedCents }: Props) {
+export default function Dashboard({ email, card, consented, mock, active, history, atStakeCents, chargedCents }: Props) {
   const router = useRouter();
   const [screen, setScreen] = useState<Screen>("menu");
   const [notice, setNotice] = useState("");
@@ -53,6 +54,10 @@ export default function Dashboard({ email, card, mock, active, history, atStakeC
     if (!card) {
       setScreen("card");
       return say("Add a card before creating a goal.");
+    }
+    if (!consented) {
+      setScreen("card");
+      return say("Authorize charges before creating a goal.");
     }
     go("new");
   }
@@ -112,6 +117,7 @@ export default function Dashboard({ email, card, mock, active, history, atStakeC
             <p className="leader"><span className="t-sub">Card</span><span className={card ? "" : "t-pink"}>{cardLabel}</span></p>
           </div>
           {!card && <p className="t-pink">** NO CARD ON FILE. ADD A CARD TO CREATE GOALS. **</p>}
+          {card && !consented && <p className="t-pink">** CHARGES NOT AUTHORIZED. OPEN THE CARD SCREEN TO CREATE GOALS. **</p>}
           <div className="cols">
             <button className="key" onClick={newGoal}>1 &nbsp;New goal</button>
             <button className="key" onClick={() => go("goals")}>2 &nbsp;Active goals ({active.length})</button>
@@ -183,7 +189,7 @@ export default function Dashboard({ email, card, mock, active, history, atStakeC
         <>
           <h1 className="t-title">Card</h1>
           <p className="t-sub !normal-case">Your card is charged only when a goal is missed.</p>
-          <CardSetup card={card} onSaved={() => say("Card accepted.")} />
+          <CardSetup card={card} consented={consented} onSaved={say} />
           {status}
           {mock && <p className="t-sub t-pink !normal-case">Mock payments: this saves a pretend card. Nothing is ever charged.</p>}
           {footer}
