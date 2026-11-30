@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function AuthForm() {
+export default function AuthForm({ onCancel }: { onCancel: () => void }) {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">("signup");
   const [error, setError] = useState("");
@@ -13,31 +13,56 @@ export default function AuthForm() {
     setBusy(true);
     setError("");
     const f = new FormData(e.currentTarget);
-    const res = await fetch(`/api/auth/${mode}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: f.get("email"), password: f.get("password") }),
-    });
+    try {
+      const res = await fetch(`/api/auth/${mode}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: f.get("email"), password: f.get("password") }),
+      });
+      if (res.ok) return router.push("/dashboard");
+      setError((await res.json().catch(() => null))?.error ?? "Something went wrong");
+    } catch {
+      setError("Could not reach the server. Try again.");
+    }
     setBusy(false);
-    if (res.ok) router.push("/dashboard");
-    else setError((await res.json()).error ?? "Something went wrong");
   }
 
   return (
-    <form onSubmit={submit} className="card space-y-4">
+    <form onSubmit={submit} className="atm-content">
       <div>
-        <label className="label" htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" required className="input" />
+        <h1 className="t-title">Welcome to Casher</h1>
+        <p className="t-sub mt-[0.3em]">Please identify yourself</p>
       </div>
-      <div>
-        <label className="label" htmlFor="password">Password</label>
-        <input id="password" name="password" type="password" required minLength={8} className="input" />
+
+      <div className="cols" role="group" aria-label="Account">
+        <button type="button" className="key center" aria-pressed={mode === "signup"} onClick={() => setMode("signup")}>New account</button>
+        <button type="button" className="key center" aria-pressed={mode === "login"} onClick={() => setMode("login")}>Sign in</button>
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <button className="btn w-full" disabled={busy}>{mode === "signup" ? "Create account" : "Sign in"}</button>
-      <button type="button" className="w-full text-sm text-stone-500 underline" onClick={() => setMode(mode === "signup" ? "login" : "signup")}>
-        {mode === "signup" ? "Have an account? Sign in" : "New here? Create an account"}
-      </button>
+
+      <div className="cols">
+        <label className="field">
+          <span className="t-sub">Email</span>
+          <input name="email" type="email" required autoComplete="email" autoFocus className="input" />
+        </label>
+        <label className="field">
+          <span className="t-sub">Password{mode === "signup" && " (8+ characters)"}</span>
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={mode === "signup" ? 8 : undefined}
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+            className="input"
+          />
+        </label>
+      </div>
+
+      <p className="msg t-pink" role="alert">{error && `** ${error} **`}</p>
+
+      <div className="foot">
+        <button type="button" className="key ghost" onClick={onCancel}>Cancel</button>
+        <button className="key center !w-auto min-w-[10em]" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create account" : "Enter"}</button>
+      </div>
     </form>
   );
 }

@@ -8,6 +8,20 @@ const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
   ? loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
   : null;
 
+// Stripe's field renders in its own iframe, so match the screen through its Appearance API.
+const appearance = {
+  theme: "night" as const,
+  variables: {
+    colorPrimary: "#ffab63",
+    colorBackground: "#06356e",
+    colorText: "#ffab63",
+    colorTextSecondary: "#bfe3ff",
+    colorDanger: "#ff74e4",
+    fontFamily: "ui-monospace, Menlo, Consolas, monospace",
+    borderRadius: "0px",
+  },
+};
+
 function StripeForm({ onDone }: { onDone: () => void }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -37,50 +51,61 @@ function StripeForm({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={submit} className="space-y-3">
       <PaymentElement />
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <button className="btn" disabled={busy || !stripe}>Save card</button>
+      {error && <p className="t-pink" role="alert">** {error} **</p>}
+      <button className="key center" disabled={busy || !stripe}>{busy ? "Please wait..." : "Save card"}</button>
     </form>
   );
 }
 
-export default function CardSetup({ card }: { card: { brand: string; last4: string } | null }) {
+export default function CardSetup({ card, onSaved }: { card: { brand: string; last4: string } | null; onSaved: () => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [secret, setSecret] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   async function start() {
     setError("");
-    const res = await fetch("/api/payment/setup", { method: "POST" });
-    const data = await res.json();
-    if (!res.ok) return setError(data.error ?? "Could not start setup");
-    if (data.provider === "mock") {
-      // No Stripe keys configured: save a fake card so the rest of the app can be tried.
-      const c = await fetch("/api/payment/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-      if (c.ok) router.refresh();
-      return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/payment/setup", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) return setError(data.error ?? "Could not start setup");
+      if (data.provider === "mock") {
+        // No Stripe keys configured: save a fake card so the rest of the app can be tried.
+        const c = await fetch("/api/payment/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        if (c.ok) {
+          router.refresh();
+          onSaved();
+        } else setError("Could not save card");
+        return;
+      }
+      if (!stripePromise) return setError("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set.");
+      setSecret(data.clientSecret);
+      setOpen(true);
+    } catch {
+      setError("Could not reach the server. Try again.");
+    } finally {
+      setBusy(false);
     }
-    if (!stripePromise) return setError("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set.");
-    setSecret(data.clientSecret);
-    setOpen(true);
   }
 
   return (
-    <div className="card">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="label !mb-0">Payment method</p>
-          <p className="mt-1 text-sm">{card ? `${card.brand.toUpperCase()} ending ${card.last4}` : "No card on file"}</p>
-        </div>
-        {!open && <button className="btn-ghost" onClick={start}>{card ? "Replace card" : "Add card"}</button>}
+    <div className="space-y-[0.9em]">
+      <div className="panel leader">
+        <span className="t-sub">Card on file</span>
+        <span>{card ? `${card.brand.toUpperCase()} **** ${card.last4}` : "NONE"}</span>
       </div>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="t-pink" role="alert">** {error} **</p>}
+      {!open && (
+        <button className="key center" onClick={start} disabled={busy}>
+          {busy ? "Please wait..." : card ? "Replace card" : "Add card"}
+        </button>
+      )}
       {open && secret && stripePromise && (
-        <div className="mt-4">
-          <Elements stripe={stripePromise} options={{ clientSecret: secret }}>
-            <StripeForm onDone={() => { setOpen(false); router.refresh(); }} />
-          </Elements>
-        </div>
+        <Elements stripe={stripePromise} options={{ clientSecret: secret, appearance }}>
+          <StripeForm onDone={() => { setOpen(false); router.refresh(); onSaved(); }} />
+        </Elements>
       )}
     </div>
   );
