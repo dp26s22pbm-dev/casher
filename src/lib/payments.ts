@@ -14,14 +14,23 @@ export interface PaymentProvider {
   charge(args: { customerId: string; paymentMethodId: string; amountCents: number; description: string; idempotencyKey: string }): Promise<ChargeResult>;
 }
 
+/**
+ * Accounts that saved a card while the mock provider was on hold a fake customer id
+ * (`mock_cus_...`). Stripe would reject it, so only real ids (`cus_...`) are reused.
+ */
+export function reusableStripeCustomerId(id?: string | null): string | null {
+  return id && id.startsWith("cus_") ? id : null;
+}
+
 class StripeProvider implements PaymentProvider {
   readonly name = "stripe" as const;
   private s: Stripe;
   constructor(key: string) {
-    this.s = new Stripe(key);
+    // fetch-based client: the default Node http client isn't guaranteed to work on Workers.
+    this.s = new Stripe(key, { httpClient: Stripe.createFetchHttpClient() });
   }
   async createSetup(email: string, existing?: string | null) {
-    const customerId = existing ?? (await this.s.customers.create({ email })).id;
+    const customerId = reusableStripeCustomerId(existing) ?? (await this.s.customers.create({ email })).id;
     const si = await this.s.setupIntents.create({
       customer: customerId,
       usage: "off_session",
