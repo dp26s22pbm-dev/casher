@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { getPaymentProvider } from "@/lib/payments";
-import { settleOverdueGoals } from "@/lib/settle";
+import { settleOverdueGoals, UNPAID_STATUSES } from "@/lib/settle";
+import { hasCurrentConsent } from "@/lib/consent";
 import Dashboard, { type GoalView } from "@/components/atm/Dashboard";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,8 @@ export default async function DashboardPage() {
     <Dashboard
       email={fresh.email}
       card={fresh.cardLast4 ? { brand: fresh.cardBrand ?? "card", last4: fresh.cardLast4 } : null}
-      consented={!!fresh.consentAt}
+      consented={hasCurrentConsent(fresh)}
+      unpaidCents={goals.reduce((n, g) => n + (g.penalty && UNPAID_STATUSES.includes(g.penalty.status) ? g.penalty.amountCents : 0), 0)}
       mock={provider.name === "mock"}
       active={active.map(view)}
       history={history.map(view)}

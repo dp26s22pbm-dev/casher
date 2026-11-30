@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { CONSENT_TEXT } from "@/lib/consent";
+import { usd } from "@/lib/format";
 
 const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
   ? loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
@@ -25,6 +26,16 @@ const appearance = {
 
 const json = { "Content-Type": "application/json" };
 
+type Retry = { paidCents: number; failedCents: number; error: string | null } | null;
+
+/** What to tell the user after a card is saved, including any unpaid penalty that was retried. */
+function savedMessage(r: Retry) {
+  let msg = "Card accepted. Charges authorized.";
+  if (r && r.paidCents > 0) msg += ` Unpaid penalty of ${usd(r.paidCents)} charged.`;
+  if (r && r.failedCents > 0) msg += ` Unpaid penalty of ${usd(r.failedCents)} could not be charged: ${r.error ?? "declined"}.`;
+  return msg;
+}
+
 function ConsentBox({ agreed, onToggle }: { agreed: boolean; onToggle: () => void }) {
   return (
     <div className="panel space-y-[0.6em]">
@@ -37,7 +48,7 @@ function ConsentBox({ agreed, onToggle }: { agreed: boolean; onToggle: () => voi
   );
 }
 
-function StripeForm({ onDone }: { onDone: () => void }) {
+function StripeForm({ onDone }: { onDone: (retry: Retry) => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const [error, setError] = useState("");
@@ -59,8 +70,9 @@ function StripeForm({ onDone }: { onDone: () => void }) {
       body: JSON.stringify({ setupIntentId: setupIntent.id, consent: true }),
     });
     setBusy(false);
-    if (res.ok) onDone();
-    else setError((await res.json().catch(() => null))?.error ?? "Could not save card");
+    const data = await res.json().catch(() => null);
+    if (res.ok) onDone(data?.retry ?? null);
+    else setError(data?.error ?? "Could not save card");
   }
 
   return (
@@ -126,8 +138,9 @@ export default function CardSetup({
       if (data.provider === "mock") {
         // No Stripe keys configured: save a fake card so the rest of the app can be tried.
         const c = await fetch("/api/payment/confirm", { method: "POST", headers: json, body: JSON.stringify({ consent: true }) });
-        if (c.ok) finished("Card accepted. Charges authorized.");
-        else setError("Could not save card");
+        const saved = await c.json().catch(() => null);
+        if (c.ok) finished(savedMessage(saved?.retry ?? null));
+        else setError(saved?.error ?? "Could not save card");
         return;
       }
       if (!stripePromise) return setError("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set.");
@@ -178,7 +191,7 @@ export default function CardSetup({
 
       {step === "form" && secret && stripePromise && (
         <Elements stripe={stripePromise} options={{ clientSecret: secret, appearance }}>
-          <StripeForm onDone={() => finished("Card accepted. Charges authorized.")} />
+          <StripeForm onDone={(retry) => finished(savedMessage(retry))} />
         </Elements>
       )}
     </div>
