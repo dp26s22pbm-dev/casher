@@ -21,9 +21,11 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
 /* ------------------------------------------------------------------ */
 .atm-stage {
   --pad: clamp(10px, 5.5vmin, 60px);
-  /* Pulled back so the ATM body and the boombox show around the glass (about 42% of the window width). */
+  /* Pulled back so the ATM body shows around the glass. 47.5vw keeps both boombox speakers on screen
+     (the speaker's far edge is ~215 photo px from the glass-centred left edge) and 66svh keeps the card
+     reader above the bottom edge; 360px is the smallest the screen text stays comfortable at. */
   --w: min(
-    max(min(42vw, 66svh), min(520px, calc(100vw - 2 * var(--pad)))),
+    max(min(47.5vw, 66svh), min(360px, calc(100vw - 2 * var(--pad)))),
     calc((100svh - 2 * var(--pad)) * 1.23),
     calc(100vw - 2 * var(--pad))
   );
