@@ -1,0 +1,30 @@
+"use client";
+import { useState } from "react";
+import AuthForm from "@/components/AuthForm";
+
+/** The idle ATM prompt. Touching the screen (or pressing Enter) moves on to sign in. */
+export default function Welcome() {
+  const [started, setStarted] = useState(false);
+
+  if (started) return <AuthForm onCancel={() => setStarted(false)} />;
+
+  return (
+    <button
+      type="button"
+      onClick={() => setStarted(true)}
+      autoFocus
+      aria-label="Touch to start"
+      className="atm-content cursor-pointer items-center justify-center text-center !gap-[1.6em] outline-none"
+    >
+      <span className="t-title !text-[2.1em] !leading-[1.25] !tracking-[0.14em]">
+        Insert card or<br />touch to start<span className="blink">_</span>
+      </span>
+      <span className="t-sub max-w-[34em] space-y-[0.35em] !normal-case">
+        <span className="t-cyan block !tracking-[0.2em]">CASHER</span>
+        <span className="block">1. Set a goal, a deadline and a penalty.</span>
+        <span className="block">2. Pick the cause the money goes to.</span>
+        <span className="block">3. Finish in time and nothing happens. Miss it and your card is charged.</span>
+      </span>
+    </button>
+  );
+}

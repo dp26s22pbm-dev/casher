@@ -2,27 +2,33 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function GoalActions({ id, canRemove }: { id: string; canRemove: boolean }) {
+export default function GoalActions({ id, canRemove, onNotice }: { id: string; canRemove: boolean; onNotice: (text: string) => void }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function call(url: string, method: string) {
+  async function call(url: string, method: string, done: string) {
     setBusy(true);
     setError("");
-    const res = await fetch(url, { method });
+    try {
+      const res = await fetch(url, { method });
+      if (res.ok) {
+        onNotice(done);
+        router.refresh();
+      } else setError((await res.json().catch(() => null))?.error ?? "Failed");
+    } catch {
+      setError("Could not reach the server.");
+    }
     setBusy(false);
-    if (res.ok) router.refresh();
-    else setError((await res.json()).error ?? "Failed");
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex gap-2">
-        <button className="btn" disabled={busy} onClick={() => call(`/api/goals/${id}/complete`, "POST")}>Mark done</button>
-        {canRemove && <button className="btn-ghost" disabled={busy} onClick={() => call(`/api/goals/${id}`, "DELETE")}>Remove</button>}
+    <div className="space-y-[0.4em]">
+      <div className="row wrap">
+        <button className="key center !w-auto" disabled={busy} onClick={() => call(`/api/goals/${id}/complete`, "POST", "Goal marked done. Nothing charged.")}>Mark done</button>
+        {canRemove && <button className="key center ghost !w-auto" disabled={busy} onClick={() => call(`/api/goals/${id}`, "DELETE", "Goal removed.")}>Remove</button>}
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="t-pink" role="alert">** {error} **</p>}
     </div>
   );
 }
