@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { goalSchema } from "@/lib/goal-schema";
+import { hasCurrentConsent } from "@/lib/consent";
+import { unpaidPenalties } from "@/lib/settle";
+import { usd } from "@/lib/format";
 
 export async function POST(req: Request) {
   const db = await getDb();
@@ -10,8 +13,15 @@ export async function POST(req: Request) {
   if (!user.paymentMethodId) {
     return NextResponse.json({ error: "Add a payment method before creating a goal." }, { status: 402 });
   }
-  if (!user.consentAt) {
+  if (!hasCurrentConsent(user)) {
     return NextResponse.json({ error: "Authorize charges on the card screen before creating a goal." }, { status: 402 });
+  }
+  const unpaid = await unpaidPenalties(db, user.id);
+  if (unpaid.count > 0) {
+    return NextResponse.json(
+      { error: `You have an unpaid penalty of ${usd(unpaid.cents)}. Replace your card to pay it before creating a goal.` },
+      { status: 402 },
+    );
   }
   const parsed = goalSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid goal" }, { status: 400 });

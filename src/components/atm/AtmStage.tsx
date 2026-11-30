@@ -1,3 +1,5 @@
+import BackgroundAudio from "@/components/BackgroundAudio";
+
 /** The ATM photo with the CRT glass lined up over its screen. Everything in the app renders inside the glass. */
 export default function AtmStage({ children }: { children: React.ReactNode }) {
   return (
@@ -5,6 +7,7 @@ export default function AtmStage({ children }: { children: React.ReactNode }) {
       <div className="atm-photo" aria-hidden />
       <div className="atm-shade" aria-hidden />
       <div className="atm-housing" aria-hidden />
+      <BackgroundAudio />
       <main className="atm-glass">
         <div className="atm-screen">{children}</div>
       </main>
