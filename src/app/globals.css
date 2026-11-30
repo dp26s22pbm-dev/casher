@@ -21,8 +21,13 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
 /* ------------------------------------------------------------------ */
 .atm-stage {
   --pad: clamp(10px, 5.5vmin, 60px);
-  --h: min(calc(100svh - 2 * var(--pad)), calc((100vw - 2 * var(--pad)) / 1.23));
-  --w: calc(var(--h) * 1.23);
+  /* Pulled back so the ATM body and the boombox show around the glass (about 42% of the window width). */
+  --w: min(
+    max(min(42vw, 66svh), min(520px, calc(100vw - 2 * var(--pad)))),
+    calc((100svh - 2 * var(--pad)) * 1.23),
+    calc(100vw - 2 * var(--pad))
+  );
+  --h: calc(var(--w) / 1.23);
   --u: max(calc(var(--w) / 531), calc(var(--h) / 433), calc(100vw / 1440), calc(100svh / 1640));
   position: fixed;
   inset: 0;
@@ -45,7 +50,7 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
   top: calc(50% - 820 * var(--u));
   width: calc(1493 * var(--u));
   height: calc(2000 * var(--u));
-  background: url("/atm.jpg") 0 0 / 100% 100% no-repeat;
+  background: url("/atm.webp") 0 0 / 100% 100% no-repeat;
 }
 .atm-shade {
   position: absolute;
@@ -195,7 +200,7 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
 select.input option { background: #06356e; color: var(--amber); }
 
 .cols { display: grid; gap: 0.7em; grid-template-columns: 1fr; }
-@container (min-width: 620px) { .cols { grid-template-columns: 1fr 1fr; } }
+@container (min-width: 520px) { .cols { grid-template-columns: 1fr 1fr; } }
 .row { display: flex; gap: 0.7em; align-items: center; }
 .row.wrap { flex-wrap: wrap; }
 .grow { flex: 1 1 0; min-width: 0; }
