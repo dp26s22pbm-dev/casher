@@ -16,6 +16,9 @@ model User {
   paymentMethodId    String?
   cardBrand          String?
   cardLast4          String?
+  // When the user agreed to be charged for missed goals, and which wording they saw.
+  consentAt          DateTime?
+  consentVersion     String?
   createdAt          DateTime @default(now())
   goals              Goal[]
   penalties          Penalty[]

@@ -10,6 +10,9 @@ export async function POST(req: Request) {
   if (!user.paymentMethodId) {
     return NextResponse.json({ error: "Add a payment method before creating a goal." }, { status: 402 });
   }
+  if (!user.consentAt) {
+    return NextResponse.json({ error: "Authorize charges on the card screen before creating a goal." }, { status: 402 });
+  }
   const parsed = goalSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid goal" }, { status: 400 });
   const d = parsed.data;
