@@ -73,15 +73,15 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
     setTimeout(() => { router.push("/"); router.refresh(); }, 1600);
   }
 
-  // The card reader in the photo (CardSlot, in AtmStage) ejects the card too. It is only live while signed in.
+  // The card reader in the photo (CardSlot, in AtmStage) ejects the card too (data-slot="eject" while signed in).
   useEffect(() => {
     const stage = document.querySelector<HTMLElement>(".atm-stage");
     const onSlot = () => { if (screen !== "bye") void eject(); };
-    stage?.setAttribute("data-session", "");
-    window.addEventListener("casher:eject", onSlot);
+    stage?.setAttribute("data-slot", "eject");
+    window.addEventListener("casher:slot", onSlot);
     return () => {
-      stage?.removeAttribute("data-session");
-      window.removeEventListener("casher:eject", onSlot);
+      stage?.removeAttribute("data-slot");
+      window.removeEventListener("casher:slot", onSlot);
     };
   });
 

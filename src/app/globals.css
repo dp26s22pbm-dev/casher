@@ -253,7 +253,7 @@ select.input option { background: #06356e; color: var(--amber); }
 .atm-radio-glow[data-on="true"] { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) { .atm-radio-glow { transition: none; } }
 
-/* Card reader: invisible hit area over the photo that ejects the card (same as the Eject card key). Signed-in only. */
+/* Card reader: invisible hit area over the photo. Signed in it ejects the card; at the idle prompt it starts sign in (same as touching the screen). */
 .atm-slot {
   position: absolute;
   left: calc(50% + (510 - 772.5) * var(--u));
@@ -268,14 +268,14 @@ select.input option { background: #06356e; color: var(--amber); }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.atm-stage[data-session] .atm-slot { display: block; }
+.atm-stage[data-slot] .atm-slot { display: block; }
 .atm-slot:hover { box-shadow: 0 0 calc(18 * var(--u)) rgba(92, 243, 255, 0.55); }
 .atm-slot:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
 /* Phones and other portrait windows: the screen covers the boombox, so show a mute icon instead. */
 .atm-mute-icon { display: none; }
 @media (max-aspect-ratio: 4/5) {
-  .atm-speaker, .atm-radio-glow, .atm-stage[data-session] .atm-slot { display: none; }
+  .atm-speaker, .atm-radio-glow, .atm-stage[data-slot] .atm-slot { display: none; }
   .atm-mute-icon {
     position: absolute;
     z-index: 30;

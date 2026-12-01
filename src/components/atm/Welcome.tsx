@@ -1,10 +1,23 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AuthForm from "@/components/AuthForm";
 
 /** The idle ATM prompt. Touching the screen (or pressing Enter) moves on to sign in. */
 export default function Welcome() {
   const [started, setStarted] = useState(false);
+
+  // The card reader in the photo (CardSlot) starts sign in too, but only at this idle prompt.
+  useEffect(() => {
+    if (started) return;
+    const stage = document.querySelector<HTMLElement>(".atm-stage");
+    const onSlot = () => setStarted(true);
+    stage?.setAttribute("data-slot", "insert");
+    window.addEventListener("casher:slot", onSlot);
+    return () => {
+      stage?.removeAttribute("data-slot");
+      window.removeEventListener("casher:slot", onSlot);
+    };
+  }, [started]);
 
   if (started) return <AuthForm onCancel={() => setStarted(false)} />;
 
