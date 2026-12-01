@@ -150,7 +150,7 @@ function StripeFlow(props: { card: { brand: string; last4: string } | null; onCa
       canContinue={complete && !!stripe}
       prepare={prepare}
       // Stripe adds its own mandate text for saved cards.
-      detailsSlot={<PaymentElement options={{ terms: { card: "always" } }} onChange={(e) => setComplete(e.complete)} />}
+      detailsSlot={<PaymentElement options={{ terms: { card: "always" }, wallets: { link: "never" } }} onChange={(e) => setComplete(e.complete)} />}
     />
   );
 }

@@ -269,34 +269,53 @@ select.input option { background: #06356e; color: var(--amber); }
 .atm-slot:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
 /* Phones and other portrait windows: the screen covers the boombox, so show a mute icon instead. */
-.atm-mute-icon { display: none; }
+.atm-mute-icon, .atm-eject-phone { display: none; }
 @media (max-aspect-ratio: 4/5) {
   .atm-speaker, .atm-radio-glow, .atm-stage[data-slot] .atm-slot { display: none; }
+  /* Bottom bar: the music button (left) and the Eject card key (right) are pinned here on every page, and
+     .atm-content stops above it, so nothing can scroll or sit underneath them. */
+  .atm-stage {
+    --glass-frame: clamp(8px, calc(var(--w) * 0.028), 30px);
+    --glass-inner: calc(var(--w) - 2 * var(--glass-frame));
+    --bar-inset: clamp(14px, calc(var(--glass-inner) * 0.032), 40px);
+    --bar-fs: clamp(14px, calc(var(--glass-inner) * 0.021), 24px);
+    --bar-h: calc(2.45 * var(--bar-fs) + 4px);
+  }
+  .atm-content { bottom: calc(var(--bar-inset) + var(--bar-h)); }
+  .atm-eject-phone {
+    display: block;
+    position: absolute;
+    z-index: 30;
+    right: var(--bar-inset);
+    bottom: var(--bar-inset);
+    width: auto;
+  }
+  .foot-eject, .foot > span:first-child:nth-last-child(2) { display: none; }
   .atm-mute-icon {
     position: absolute;
     z-index: 30;
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    left: calc(24px + env(safe-area-inset-left, 0px));
+    /* Inset from the glass edge exactly like the Eject card key: stage pad + glass frame + bar inset. */
+    bottom: calc(var(--pad) + var(--glass-frame) + var(--bar-inset));
+    left: calc(var(--pad) + var(--glass-frame) + var(--bar-inset));
     /* Same look and size as the "Eject card" key (.key.ghost): this button sits outside .atm-screen, so it
        recomputes the screen's font size (clamp(14px, 2.1cqw, 24px) of the glass's inner width). */
-    --glass-inner: calc(var(--w) - 2 * clamp(8px, calc(var(--w) * 0.028), 30px));
     box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: clamp(14px, calc(var(--glass-inner) * 0.021), 24px);
+    font-size: var(--bar-fs);
     line-height: 1.35;
     width: calc(7.7em + 4px);
     padding: 0.55em 0.9em;
     border: 2px solid var(--amber-soft);
     border-radius: 0;
-    background: rgba(2, 30, 80, 0.4);
+    background: transparent;
     color: var(--amber);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
   .atm-mute-icon svg { width: auto; height: 1.35em; }
-  .atm-mute-icon:hover, .atm-mute-icon:focus-visible { background: var(--amber); color: var(--ink); }
+  @media (hover: hover) { .atm-mute-icon:hover { background: var(--amber); color: var(--ink); } }
   .atm-mute-icon[data-muted="true"] { color: rgba(255, 171, 99, 0.55); }
   .atm-mute-icon:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 }
