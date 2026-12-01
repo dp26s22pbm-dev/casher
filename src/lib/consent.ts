@@ -5,8 +5,8 @@
 export const CONSENT_VERSION = "2026-12-01-v3";
 
 export const CONSENT_TEXT =
-  "I authorize Casher to charge the card I have on file with Casher, including a card I am saving now, automatically and without further notice, " +
-  "the penalty amount I set on a goal if I have not marked that goal done by its deadline. " +
+  "I authorize Casher to charge the card I have on file, including a card I am saving now. " +
+  "If I have not marked a goal done by its deadline, Casher may charge the penalty amount I set on that goal, automatically and without further notice. " +
   "Each charge is in US dollars and is attributed to the cause I chose for that goal. " +
   "A goal can only be removed within 10 minutes of creating it. " +
   "I can replace my card at any time, and the card on file when a deadline is missed is the card that is charged. " +
