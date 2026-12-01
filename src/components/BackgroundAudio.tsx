@@ -10,7 +10,7 @@ const MUTE_KEY = "casher:muted";
 const AMBIENCE = "/sfx/store-ambience.mp3";
 
 /** Volumes (0 to 1). The music and the store ambience are set separately. */
-const MUSIC_VOLUME = 0.35;
+const MUSIC_VOLUME = 0.25;
 const AMBIENCE_VOLUME = 0.5;
 
 /** The two boombox speakers in the 1493x2000 photo: centre x, centre y, radius (photo pixels). */
