@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AUDIO_TRACKS as TRACKS } from "@/lib/audio-tracks";
 
-const TRACKS = ["/audio/Automatic_radio.mp3"];
 const MUTE_KEY = "casher:muted";
 
 /** The two boombox speakers in the 1493x2000 photo: centre x, centre y, radius (photo pixels). */
@@ -12,7 +12,7 @@ const SPEAKERS = [
 ];
 
 /**
- * Plays a random track from a random point on page load, and makes the boombox speakers (or, on phones where the screen covers them, a corner icon) a mute toggle.
+ * Starts a random track at a random point on page load, then cycles through every mp3 in public/audio, and makes the boombox speakers (or, on phones where the screen covers them, a corner icon) a mute toggle.
  * Browsers block sound until the visitor interacts, so it falls back to the first click, tap, or keypress.
  * Render inside .atm-stage so the speaker buttons share the photo's coordinate system.
  */
@@ -43,8 +43,12 @@ export default function BackgroundAudio() {
       audio!.play().then(removeListeners).catch(() => {});
     }
 
-    audio.src = TRACKS[Math.floor(Math.random() * TRACKS.length)];
-    audio.loop = true;
+    if (TRACKS.length === 0) return;
+
+    let index = Math.floor(Math.random() * TRACKS.length);
+    let failures = 0;
+    audio.src = TRACKS[index];
+    audio.loop = TRACKS.length === 1;
 
     const onReady = () => {
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -53,11 +57,30 @@ export default function BackgroundAudio() {
       audio.play().catch(() => events.forEach((e) => document.addEventListener(e, tryPlay)));
     };
 
+    // When a track ends, move to the next one in the folder, wrapping back to the first.
+    const next = () => {
+      index = (index + 1) % TRACKS.length;
+      audio.src = TRACKS[index];
+      audio.play().catch(() => events.forEach((e) => document.addEventListener(e, tryPlay)));
+    };
+    const onEnded = () => {
+      failures = 0;
+      next();
+    };
+    // A file that won't load is skipped, unless every file has failed in a row.
+    const onError = () => {
+      if (++failures < TRACKS.length) next();
+    };
+    audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onError);
+
     if (audio.readyState >= 1) onReady();
     else audio.addEventListener("loadedmetadata", onReady, { once: true });
 
     return () => {
       audio.removeEventListener("loadedmetadata", onReady);
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
       removeListeners();
       audio.pause();
     };
