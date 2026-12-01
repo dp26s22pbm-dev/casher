@@ -36,10 +36,10 @@ function savedMessage(r: Retry) {
   return msg;
 }
 
-function ConsentBox({ agreed, onToggle }: { agreed: boolean; onToggle: () => void }) {
+function ConsentBox({ title, agreed, onToggle }: { title: string; agreed: boolean; onToggle: () => void }) {
   return (
     <div className="panel space-y-[0.6em]">
-      <p className="t-title !text-[1.05em]">Charge authorization</p>
+      <p className="t-title !text-[1.05em]">{title}</p>
       <p className="t-sub !normal-case">{CONSENT_TEXT}</p>
       <button type="button" className="key" role="checkbox" aria-checked={agreed} onClick={onToggle}>
         [{agreed ? "X" : " "}] &nbsp;I agree
@@ -164,7 +164,7 @@ export default function CardSetup({
       {step === "idle" && needsConsentOnly && (
         <>
           <p className="t-pink">** AUTHORIZE CHARGES TO CREATE GOALS. **</p>
-          <ConsentBox agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
+          <ConsentBox title="Charge authorization" agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
           <button className="key center" onClick={authorizeExisting} disabled={!agreed || busy}>
             {busy ? "Please wait..." : "Authorize charges"}
           </button>
@@ -182,7 +182,7 @@ export default function CardSetup({
 
       {step === "terms" && (
         <>
-          <ConsentBox agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
+          <ConsentBox title={card ? "Replace card" : "Add card"} agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
           <div className="row">
             <button className="key ghost !w-auto" onClick={() => { setStep("idle"); setAgreed(false); setError(""); }} disabled={busy}>Cancel</button>
             <button className="key center grow" onClick={start} disabled={!agreed || busy}>

@@ -35,6 +35,8 @@ npm run preview
 2. Use Stripe's test card `4242 4242 4242 4242` when adding a card.
 3. Nothing real is charged until you switch to live keys.
 
+`npm run dev` and `npm run preview` run `scripts/check-stripe-env.mjs` first. It reads `.env` and prints a warning if only one of the two keys is set: with just the secret key no card can be saved, and with just the publishable key the app stays on the mock provider. It only warns and never stops the command. It doesn't run on `build` or `deploy`, where the secret key is a Worker secret.
+
 ## Deploy to Cloudflare (casher.live)
 
 `casher.live` must be a zone in your Cloudflare account; `wrangler.jsonc` attaches it to the Worker as a custom domain.
