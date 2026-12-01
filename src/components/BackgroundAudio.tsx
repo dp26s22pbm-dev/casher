@@ -13,6 +13,15 @@ const AMBIENCE = "/sfx/store-ambience.mp3";
 const MUSIC_VOLUME = 0.18;
 const AMBIENCE_VOLUME = 0.5;
 
+/** The Web Audio nodes the two audio elements are routed through, so volume works on iPhones (they ignore audio.volume). */
+type Graph = { ctx: AudioContext; music: GainNode; ambience: GainNode };
+
+function applyGains(graph: Graph | null, muted: boolean) {
+  if (!graph) return;
+  graph.music.gain.value = muted ? 0 : MUSIC_VOLUME;
+  graph.ambience.gain.value = muted ? 0 : AMBIENCE_VOLUME;
+}
+
 /** The two boombox speakers in the 1493x2000 photo: centre x, centre y, radius (photo pixels). */
 const SPEAKERS = [
   { cx: 295, cy: 628, r: 72 },
@@ -29,6 +38,9 @@ const SPEAKERS = [
 export default function BackgroundAudio() {
   const ref = useRef<HTMLAudioElement>(null);
   const ambienceRef = useRef<HTMLAudioElement>(null);
+  const graphRef = useRef<Graph | null>(null);
+  const mutedRef = useRef(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [muted, setMuted] = useState(false);
   // True while the music element is actually playing (autoplay may be blocked until the first interaction).
   const [playing, setPlaying] = useState(false);
@@ -39,7 +51,57 @@ export default function BackgroundAudio() {
     } catch {}
   }, []);
 
+  // Route both elements through gain nodes. Safari on iPhone ignores audio.volume, but it honours Web Audio gain.
   useEffect(() => {
+    const music = ref.current;
+    const ambience = ambienceRef.current;
+    if (!music || !ambience) return;
+
+    // React may re-run this effect right after cleaning up (Strict Mode); an element can only be wrapped once.
+    clearTimeout(closeTimerRef.current);
+    if (!graphRef.current) {
+      const Ctor: typeof AudioContext | undefined =
+        window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      try {
+        // Keep playing when the iPhone's silent switch is on, the way an <audio> element does.
+        const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+        if (session) session.type = "playback";
+        const ctx = new Ctor();
+        const musicGain = ctx.createGain();
+        const ambienceGain = ctx.createGain();
+        ctx.createMediaElementSource(music).connect(musicGain).connect(ctx.destination);
+        ctx.createMediaElementSource(ambience).connect(ambienceGain).connect(ctx.destination);
+        graphRef.current = { ctx, music: musicGain, ambience: ambienceGain };
+        applyGains(graphRef.current, mutedRef.current);
+      } catch {
+        graphRef.current = null;
+      }
+    }
+    const graph = graphRef.current;
+    if (!graph) return;
+
+    // A context starts suspended until the visitor interacts.
+    const events = ["click", "keydown", "touchstart"] as const;
+    const removeListeners = () => events.forEach((e) => document.removeEventListener(e, resume));
+    function resume() {
+      graph!.ctx.resume().then(() => graph!.ctx.state === "running" && removeListeners()).catch(() => {});
+    }
+    events.forEach((e) => document.addEventListener(e, resume));
+    resume();
+
+    return () => {
+      removeListeners();
+      closeTimerRef.current = setTimeout(() => {
+        graph.ctx.close().catch(() => {});
+        if (graphRef.current === graph) graphRef.current = null;
+      }, 0);
+    };
+  }, []);
+
+  useEffect(() => {
+    mutedRef.current = muted;
+    applyGains(graphRef.current, muted);
     if (ref.current) ref.current.muted = muted;
     if (ambienceRef.current) ambienceRef.current.muted = muted;
     try {
@@ -59,7 +121,7 @@ export default function BackgroundAudio() {
 
     if (TRACKS.length === 0) return;
 
-    audio.volume = MUSIC_VOLUME;
+    if (!graphRef.current) audio.volume = MUSIC_VOLUME;
 
     let index = Math.floor(Math.random() * TRACKS.length);
     let failures = 0;
@@ -112,7 +174,7 @@ export default function BackgroundAudio() {
 
     ambience.src = AMBIENCE;
     ambience.loop = true;
-    ambience.volume = AMBIENCE_VOLUME;
+    if (!graphRef.current) ambience.volume = AMBIENCE_VOLUME;
     ambience.play().catch(() => events.forEach((e) => document.addEventListener(e, tryPlay)));
 
     return () => {
@@ -129,6 +191,8 @@ export default function BackgroundAudio() {
       setMuted(false);
       if (audio) audio.muted = false;
       if (ambience) ambience.muted = false;
+      applyGains(graphRef.current, false);
+      graphRef.current?.ctx.resume().catch(() => {});
       audio?.play().catch(() => {});
       ambience?.play().catch(() => {});
       return;
