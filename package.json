@@ -10,7 +10,7 @@
     "preview": "node scripts/check-stripe-env.mjs && node scripts/audio-tracks.mjs && prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "node scripts/audio-tracks.mjs && prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --include-runtime=false --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "test": "tsx --test src/lib/*.test.ts"
+    "test": "tsx --test --test-concurrency=1 src/lib/*.test.ts"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.19",
