@@ -277,19 +277,26 @@ select.input option { background: #06356e; color: var(--amber); }
     z-index: 30;
     bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     left: calc(24px + env(safe-area-inset-left, 0px));
+    /* Same look and size as the "Eject card" key (.key.ghost): this button sits outside .atm-screen, so it
+       recomputes the screen's font size (clamp(14px, 2.1cqw, 24px) of the glass's inner width). */
+    --glass-inner: calc(var(--w) - 2 * clamp(8px, calc(var(--w) * 0.028), 30px));
+    box-sizing: border-box;
     display: flex;
-    width: 44px;
-    height: 30px;
-    padding: 5px 9px;
-    /* Card-eject shape: a card with a clipped corner, like a card sliding out of the slot. */
-    border: 1px solid rgba(255, 171, 99, 0.5);
-    border-radius: 4px;
-    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
-    background: rgba(6, 10, 26, 0.6);
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(14px, calc(var(--glass-inner) * 0.021), 24px);
+    line-height: 1.35;
+    width: calc(7.7em + 4px);
+    padding: 0.55em 0.9em;
+    border: 2px solid var(--amber-soft);
+    border-radius: 0;
+    background: rgba(2, 30, 80, 0.4);
     color: var(--amber);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
+  .atm-mute-icon svg { width: auto; height: 1.35em; }
+  .atm-mute-icon:hover, .atm-mute-icon:focus-visible { background: var(--amber); color: var(--ink); }
   .atm-mute-icon[data-muted="true"] { color: rgba(255, 171, 99, 0.55); }
   .atm-mute-icon:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 }
