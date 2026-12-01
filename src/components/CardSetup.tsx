@@ -168,6 +168,9 @@ export default function CardSetup({
           <button className="key center" onClick={authorizeExisting} disabled={!agreed || busy}>
             {busy ? "Please wait..." : "Authorize charges"}
           </button>
+          <button className="key ghost center" onClick={() => { setAgreed(false); setError(""); setStep("terms"); }} disabled={busy}>
+            Replace card
+          </button>
         </>
       )}
 
