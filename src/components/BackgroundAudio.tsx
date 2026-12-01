@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AUDIO_TRACKS as TRACKS } from "@/lib/audio-tracks";
+import AmbientSfx from "@/components/AmbientSfx";
 
 const MUTE_KEY = "casher:muted";
 
@@ -12,7 +13,8 @@ const SPEAKERS = [
 ];
 
 /**
- * Starts a random track at a random point on page load, then cycles through every mp3 in public/audio, and makes the boombox speakers (or, on phones where the screen covers them, a corner icon) a mute toggle.
+ * Starts a random track from the beginning on page load, then cycles through every mp3 in public/audio, and makes the boombox speakers (or, on phones where the screen covers them, a corner icon) a mute toggle.
+ * Also layers random bodega sounds (door bell, cash register) over the music; see AmbientSfx.
  * Browsers block sound until the visitor interacts, so it falls back to the first click, tap, or keypress.
  * Render inside .atm-stage so the speaker buttons share the photo's coordinate system.
  */
@@ -50,13 +52,6 @@ export default function BackgroundAudio() {
     audio.src = TRACKS[index];
     audio.loop = TRACKS.length === 1;
 
-    const onReady = () => {
-      if (Number.isFinite(audio.duration) && audio.duration > 0) {
-        audio.currentTime = Math.random() * Math.max(audio.duration - 10, 0);
-      }
-      audio.play().catch(() => events.forEach((e) => document.addEventListener(e, tryPlay)));
-    };
-
     // When a track ends, move to the next one in the folder, wrapping back to the first.
     const next = () => {
       index = (index + 1) % TRACKS.length;
@@ -74,11 +69,9 @@ export default function BackgroundAudio() {
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("error", onError);
 
-    if (audio.readyState >= 1) onReady();
-    else audio.addEventListener("loadedmetadata", onReady, { once: true });
+    audio.play().catch(() => events.forEach((e) => document.addEventListener(e, tryPlay)));
 
     return () => {
-      audio.removeEventListener("loadedmetadata", onReady);
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
       removeListeners();
@@ -101,6 +94,7 @@ export default function BackgroundAudio() {
   return (
     <>
       <audio ref={ref} preload="metadata" />
+      <AmbientSfx muted={muted} />
       <button
         type="button"
         className="atm-mute-icon"
