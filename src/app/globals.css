@@ -235,10 +235,29 @@ select.input option { background: #06356e; color: var(--amber); }
     rgba(6, 10, 26, 0.55);
 }
 
+/* Card reader: invisible hit area over the photo that ejects the card (same as the Eject card key). Signed-in only. */
+.atm-slot {
+  position: absolute;
+  left: calc(50% + (510 - 772.5) * var(--u));
+  top: calc(50% + (1090 - 820) * var(--u));
+  width: calc(215 * var(--u));
+  height: calc(110 * var(--u));
+  display: none;
+  padding: 0;
+  border: 0;
+  border-radius: calc(10 * var(--u));
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.atm-stage[data-session] .atm-slot { display: block; }
+.atm-slot:hover { box-shadow: 0 0 calc(18 * var(--u)) rgba(92, 243, 255, 0.55); }
+.atm-slot:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
 /* Phones and other portrait windows: the screen covers the boombox, so show a mute icon instead. */
 .atm-mute-icon { display: none; }
 @media (max-aspect-ratio: 4/5) {
-  .atm-speaker { display: none; }
+  .atm-speaker, .atm-stage[data-session] .atm-slot { display: none; }
   .atm-mute-icon {
     position: absolute;
     z-index: 30;
