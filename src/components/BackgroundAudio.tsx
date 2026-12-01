@@ -6,6 +6,9 @@ import AmbientSfx from "@/components/AmbientSfx";
 
 const MUTE_KEY = "casher:muted";
 
+/** Music volume (0 to 1). The bodega sound effects have their own level in AmbientSfx, so this leaves them untouched. */
+const MUSIC_VOLUME = 0.5;
+
 /** The two boombox speakers in the 1493x2000 photo: centre x, centre y, radius (photo pixels). */
 const SPEAKERS = [
   { cx: 295, cy: 628, r: 72 },
@@ -46,6 +49,8 @@ export default function BackgroundAudio() {
     }
 
     if (TRACKS.length === 0) return;
+
+    audio.volume = MUSIC_VOLUME;
 
     let index = Math.floor(Math.random() * TRACKS.length);
     let failures = 0;
