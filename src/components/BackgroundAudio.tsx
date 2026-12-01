@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AUDIO_TRACKS as TRACKS } from "@/lib/audio-tracks";
-import AmbientSfx from "@/components/AmbientSfx";
+import { nextTrackIndex } from "@/lib/next-track";
 
 const MUTE_KEY = "casher:muted";
 
-/** Music volume (0 to 1). The bodega sound effects have their own level in AmbientSfx, so this leaves them untouched. */
+/** The looping store ambience (public/sfx), played under the music. It is not part of the song playlist. */
+const AMBIENCE = "/sfx/store-ambience.mp3";
+
+/** Volumes (0 to 1). The music and the store ambience are set separately. */
 const MUSIC_VOLUME = 0.5;
+const AMBIENCE_VOLUME = 0.5;
 
 /** The two boombox speakers in the 1493x2000 photo: centre x, centre y, radius (photo pixels). */
 const SPEAKERS = [
@@ -16,13 +20,14 @@ const SPEAKERS = [
 ];
 
 /**
- * Starts a random track from the beginning on page load, then cycles through every mp3 in public/audio, and makes the boombox speakers (or, on phones where the screen covers them, a corner icon) a mute toggle.
- * Also layers random bodega sounds (door bell, cash register) over the music; see AmbientSfx.
+ * Starts a random track from the beginning on page load, then moves to a random other song from public/audio each time one ends.
+ * A recording of a convenience store (public/sfx) loops underneath the whole time. Muting silences both. It also makes the boombox speakers (or, on phones where the screen covers them, a corner icon) a mute toggle.
  * Browsers block sound until the visitor interacts, so it falls back to the first click, tap, or keypress.
  * Render inside .atm-stage so the speaker buttons share the photo's coordinate system.
  */
 export default function BackgroundAudio() {
   const ref = useRef<HTMLAudioElement>(null);
+  const ambienceRef = useRef<HTMLAudioElement>(null);
   const [muted, setMuted] = useState(false);
 
   useEffect(() => {
@@ -33,6 +38,7 @@ export default function BackgroundAudio() {
 
   useEffect(() => {
     if (ref.current) ref.current.muted = muted;
+    if (ambienceRef.current) ambienceRef.current.muted = muted;
     try {
       localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
     } catch {}
@@ -57,9 +63,9 @@ export default function BackgroundAudio() {
     audio.src = TRACKS[index];
     audio.loop = TRACKS.length === 1;
 
-    // When a track ends, move to the next one in the folder, wrapping back to the first.
+    // When a track ends, move to a random other song.
     const next = () => {
-      index = (index + 1) % TRACKS.length;
+      index = nextTrackIndex(index, TRACKS.length);
       audio.src = TRACKS[index];
       audio.play().catch(() => events.forEach((e) => document.addEventListener(e, tryPlay)));
     };
@@ -84,13 +90,38 @@ export default function BackgroundAudio() {
     };
   }, []);
 
+  // The store ambience loops for as long as the page is open.
+  useEffect(() => {
+    const ambience = ambienceRef.current;
+    if (!ambience) return;
+
+    const events = ["click", "keydown", "touchstart"] as const;
+    const removeListeners = () => events.forEach((e) => document.removeEventListener(e, tryPlay));
+    function tryPlay() {
+      ambience!.play().then(removeListeners).catch(() => {});
+    }
+
+    ambience.src = AMBIENCE;
+    ambience.loop = true;
+    ambience.volume = AMBIENCE_VOLUME;
+    ambience.play().catch(() => events.forEach((e) => document.addEventListener(e, tryPlay)));
+
+    return () => {
+      removeListeners();
+      ambience.pause();
+    };
+  }, []);
+
   function toggle() {
     const audio = ref.current;
-    // If the browser blocked autoplay, the first press should start the music rather than mute it.
-    if (audio && audio.paused) {
+    const ambience = ambienceRef.current;
+    // If the browser blocked autoplay, the first press should start the sound rather than mute it.
+    if ((audio && audio.paused) || (ambience && ambience.paused)) {
       setMuted(false);
-      audio.muted = false;
-      audio.play().catch(() => {});
+      if (audio) audio.muted = false;
+      if (ambience) ambience.muted = false;
+      audio?.play().catch(() => {});
+      ambience?.play().catch(() => {});
       return;
     }
     setMuted((m) => !m);
@@ -99,7 +130,7 @@ export default function BackgroundAudio() {
   return (
     <>
       <audio ref={ref} preload="metadata" />
-      <AmbientSfx muted={muted} />
+      <audio ref={ambienceRef} preload="auto" />
       <button
         type="button"
         className="atm-mute-icon"
