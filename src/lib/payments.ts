@@ -35,7 +35,7 @@ class StripeProvider implements PaymentProvider {
       customer: customerId,
       usage: "off_session",
       // Card only: automatic_payment_methods also enables Stripe Link ("Save my information...").
-      payment_method_types: ["card"],
+      allowed_payment_method_types: ["card"],
     });
     return { customerId, clientSecret: si.client_secret };
   }
