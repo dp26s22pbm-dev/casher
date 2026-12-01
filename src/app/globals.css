@@ -242,14 +242,16 @@ select.input option { background: #06356e; color: var(--amber); }
   .atm-mute-icon {
     position: absolute;
     z-index: 30;
-    top: calc(24px + env(safe-area-inset-top, 0px));
-    right: calc(24px + env(safe-area-inset-right, 0px));
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    left: calc(24px + env(safe-area-inset-left, 0px));
     display: flex;
-    width: 34px;
-    height: 34px;
-    padding: 6px;
+    width: 44px;
+    height: 30px;
+    padding: 5px 9px;
+    /* Card-eject shape: a card with a clipped corner, like a card sliding out of the slot. */
     border: 1px solid rgba(255, 171, 99, 0.5);
-    border-radius: 50%;
+    border-radius: 4px;
+    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
     background: rgba(6, 10, 26, 0.6);
     color: var(--amber);
     cursor: pointer;
