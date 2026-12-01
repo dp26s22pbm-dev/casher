@@ -9,7 +9,7 @@ const RETRY_MS = 5_000;
  * The dashboard settles missed goals when it loads, so an open page goes stale
  * when a deadline passes. This reloads the server data just after the next
  * deadline, retries every few seconds while a passed goal is still active
- * (clock skew), and reloads when the tab becomes visible again.
+ * (clock skew).
  */
 export default function AutoRefresh({ deadlines }: { deadlines: string[] }) {
   const router = useRouter();
@@ -22,14 +22,6 @@ export default function AutoRefresh({ deadlines }: { deadlines: string[] }) {
     const id = setTimeout(() => router.refresh(), delay);
     return () => clearTimeout(id);
   }, [key, router]);
-
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === "visible") router.refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [router]);
 
   return null;
 }
