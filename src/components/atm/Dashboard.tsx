@@ -104,7 +104,7 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
   const footer = (
     <div className="foot">
       {screen === "menu" ? <span /> : <button className="key ghost" onClick={() => go("menu")}>&lt; Main menu</button>}
-      <button className="key ghost" onClick={eject}>Eject card</button>
+      <button className="key ghost foot-eject" onClick={eject}>Eject card</button>
     </div>
   );
   const status = <p className="msg t-cyan" role="status">{notice && `> ${notice.toUpperCase()}`}</p>;
@@ -119,6 +119,7 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
   }
 
   return (
+    <>
     <div key={screen} className="atm-content">
       <AutoRefresh deadlines={active.map((g) => g.deadline)} />
 
@@ -215,5 +216,8 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
         </>
       )}
     </div>
+    {/* Phones: the Eject card key is pinned in the bottom bar (beside the music button) on every page. */}
+    <button className="key ghost atm-eject-phone" onClick={eject}>Eject card</button>
+    </>
   );
 }
