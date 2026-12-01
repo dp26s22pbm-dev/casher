@@ -70,7 +70,7 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
   async function eject() {
     setScreen("bye");
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
-    setTimeout(() => { router.push("/"); router.refresh(); }, 1600);
+    setTimeout(() => { router.push("/"); router.refresh(); }, 3200);
   }
 
   // The card reader in the photo (CardSlot, in AtmStage) ejects the card too (data-slot="eject" while signed in).
