@@ -22,6 +22,7 @@ const SPEAKERS = [
 /**
  * Starts a random track from the beginning on page load, then moves to a random other song from public/audio each time one ends.
  * A recording of a convenience store (public/sfx) loops underneath the whole time. Muting silences both. It also makes the boombox speakers (or, on phones where the screen covers them, a corner icon) a mute toggle.
+ * While the music is playing and not muted, the boombox's tuner display gets a dim glow.
  * Browsers block sound until the visitor interacts, so it falls back to the first click, tap, or keypress.
  * Render inside .atm-stage so the speaker buttons share the photo's coordinate system.
  */
@@ -29,6 +30,8 @@ export default function BackgroundAudio() {
   const ref = useRef<HTMLAudioElement>(null);
   const ambienceRef = useRef<HTMLAudioElement>(null);
   const [muted, setMuted] = useState(false);
+  // True while the music element is actually playing (autoplay may be blocked until the first interaction).
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     try {
@@ -77,14 +80,20 @@ export default function BackgroundAudio() {
     const onError = () => {
       if (++failures < TRACKS.length) next();
     };
+    const onPlaying = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("error", onError);
+    audio.addEventListener("playing", onPlaying);
+    audio.addEventListener("pause", onPause);
 
     audio.play().catch(() => events.forEach((e) => document.addEventListener(e, tryPlay)));
 
     return () => {
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
+      audio.removeEventListener("playing", onPlaying);
+      audio.removeEventListener("pause", onPause);
       removeListeners();
       audio.pause();
     };
@@ -131,6 +140,7 @@ export default function BackgroundAudio() {
     <>
       <audio ref={ref} preload="metadata" />
       <audio ref={ambienceRef} preload="auto" />
+      <div className="atm-radio-glow" data-on={playing && !muted} aria-hidden />
       <button
         type="button"
         className="atm-mute-icon"

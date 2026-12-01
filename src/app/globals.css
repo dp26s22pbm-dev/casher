@@ -235,6 +235,24 @@ select.input option { background: #06356e; color: var(--amber); }
     rgba(6, 10, 26, 0.55);
 }
 
+/* Boombox tuner display (photo px x 0-322, y 496-536): a dim warm glow while the music plays, off when muted. */
+.atm-radio-glow {
+  position: absolute;
+  left: calc(50% + (0 - 772.5) * var(--u));
+  top: calc(50% + (496 - 820) * var(--u));
+  width: calc(322 * var(--u));
+  height: calc(40 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 190, 120, 0.5) 0%, rgba(255, 171, 99, 0.28) 55%, rgba(255, 171, 99, 0.12) 100%);
+  box-shadow: 0 0 calc(22 * var(--u)) rgba(255, 171, 99, 0.35);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.atm-radio-glow[data-on="true"] { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .atm-radio-glow { transition: none; } }
+
 /* Card reader: invisible hit area over the photo that ejects the card (same as the Eject card key). Signed-in only. */
 .atm-slot {
   position: absolute;
@@ -257,7 +275,7 @@ select.input option { background: #06356e; color: var(--amber); }
 /* Phones and other portrait windows: the screen covers the boombox, so show a mute icon instead. */
 .atm-mute-icon { display: none; }
 @media (max-aspect-ratio: 4/5) {
-  .atm-speaker, .atm-stage[data-session] .atm-slot { display: none; }
+  .atm-speaker, .atm-radio-glow, .atm-stage[data-session] .atm-slot { display: none; }
   .atm-mute-icon {
     position: absolute;
     z-index: 30;
