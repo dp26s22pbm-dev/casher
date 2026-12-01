@@ -8,6 +8,10 @@ Runs on Cloudflare Workers (Next.js through OpenNext) with a D1 database. A cron
 
 The whole app lives inside the screen of an ATM. `public/atm.webp` is the photo (the original JPEG, de-blocked and upscaled 2x); `src/components/atm/AtmStage.tsx` and `src/app/globals.css` scale it so the CRT glass in the photo sits under the live screen, and every page renders inside that glass. On landscape windows the ATM body shows around the screen; on portrait phones the screen fills the window. If you swap the photo, update the glass coordinates (centre 772, 820; 535 x 436 px) and the 1493 x 2000 size in the `.atm-photo` rules.
 
+### Sound
+
+`public/audio` holds the background songs (any mp3 dropped in there is picked up on the next build). On top of the music, `src/components/AmbientSfx.tsx` plays random bodega sounds every 15 to 60 seconds: a door bell, a cash register opening and closing, or the bell followed by the register. The sounds are synthesized in `src/lib/sfx-synth.ts`, so there are no extra audio files, and the timing rules live in `src/lib/sfx-schedule.ts`. The mute button silences them along with the music.
+
 ## Run it locally
 
 ```bash

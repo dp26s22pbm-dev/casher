@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AUDIO_TRACKS as TRACKS } from "@/lib/audio-tracks";
+import AmbientSfx from "@/components/AmbientSfx";
 
 const MUTE_KEY = "casher:muted";
 
@@ -13,6 +14,7 @@ const SPEAKERS = [
 
 /**
  * Starts a random track from the beginning on page load, then cycles through every mp3 in public/audio, and makes the boombox speakers (or, on phones where the screen covers them, a corner icon) a mute toggle.
+ * Also layers random bodega sounds (door bell, cash register) over the music; see AmbientSfx.
  * Browsers block sound until the visitor interacts, so it falls back to the first click, tap, or keypress.
  * Render inside .atm-stage so the speaker buttons share the photo's coordinate system.
  */
@@ -92,6 +94,7 @@ export default function BackgroundAudio() {
   return (
     <>
       <audio ref={ref} preload="metadata" />
+      <AmbientSfx muted={muted} />
       <button
         type="button"
         className="atm-mute-icon"
