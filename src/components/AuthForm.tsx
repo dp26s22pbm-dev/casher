@@ -28,6 +28,7 @@ export default function AuthForm({ onCancel }: { onCancel: () => void }) {
   }
 
   return (
+    <>
     <form onSubmit={submit} className="atm-content">
       <div>
         <h1 className="t-title">Welcome to Casher</h1>
@@ -59,10 +60,13 @@ export default function AuthForm({ onCancel }: { onCancel: () => void }) {
 
       <p className="msg t-pink" role="alert">{error && `** ${error} **`}</p>
 
-      <div className="foot">
-        <button type="button" className="key ghost" onClick={onCancel}>Cancel</button>
+      <div className="foot foot-auth">
+        <button type="button" className="key ghost foot-cancel" onClick={onCancel}>Cancel</button>
         <button className="key center !w-auto min-w-[10em]" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create account" : "Enter"}</button>
       </div>
     </form>
+    {/* Phones: the Eject card key sits in the bottom bar (where it is once signed in) and replaces Cancel. */}
+    <button type="button" className="key ghost atm-eject-phone" onClick={onCancel}>Eject card</button>
+    </>
   );
 }

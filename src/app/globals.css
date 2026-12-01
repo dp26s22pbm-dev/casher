@@ -292,6 +292,8 @@ select.input option { background: #06356e; color: var(--amber); }
     bottom: var(--bar-inset);
     width: auto;
   }
+  .foot-cancel { display: none; }
+  .foot-auth { margin-top: 0.8em; justify-content: center; }
   .foot-eject, .foot > span:first-child:nth-last-child(2) { display: none; }
   .atm-mute-icon {
     position: absolute;
