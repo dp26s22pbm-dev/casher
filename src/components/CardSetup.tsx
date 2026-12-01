@@ -48,7 +48,7 @@ function ConsentBox({ title, agreed, onToggle }: { title: string; agreed: boolea
   );
 }
 
-function StripeForm({ onDone }: { onDone: (retry: Retry) => void }) {
+function StripeForm({ onDone, replacing }: { onDone: (retry: Retry) => void; replacing: boolean }) {
   const stripe = useStripe();
   const elements = useElements();
   const [error, setError] = useState("");
@@ -77,6 +77,7 @@ function StripeForm({ onDone }: { onDone: (retry: Retry) => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-3">
+      {replacing && <p className="t-sub">Step 2 of 2. Enter the NEW card. It replaces the current card once saved.</p>}
       {/* Stripe adds its own mandate text for saved cards. */}
       <PaymentElement options={{ terms: { card: "always" } }} />
       {error && <p className="t-pink" role="alert">** {error} **</p>}
@@ -156,7 +157,7 @@ export default function CardSetup({
   return (
     <div className="space-y-[0.9em]">
       <div className="panel leader">
-        <span className="t-sub">Card on file</span>
+        <span className="t-sub">{card && step !== "idle" ? "Current card" : "Card on file"}</span>
         <span>{card ? `${card.brand.toUpperCase()} **** ${card.last4}` : "NONE"}</span>
       </div>
       {error && <p className="t-pink" role="alert">** {error} **</p>}
@@ -182,11 +183,17 @@ export default function CardSetup({
 
       {step === "terms" && (
         <>
-          <ConsentBox title={card ? "Replace card" : "Add card"} agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
+          {card && (
+            <p className="t-sub">
+              Step 1 of 2. You are adding a NEW card. {card.brand.toUpperCase()} **** {card.last4} stays on file until the new card is saved.
+              The authorization below applies to the new card, not the current one.
+            </p>
+          )}
+          <ConsentBox title={card ? "New card authorization" : "Add card"} agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
           <div className="row">
             <button className="key ghost !w-auto" onClick={() => { setStep("idle"); setAgreed(false); setError(""); }} disabled={busy}>Cancel</button>
             <button className="key center grow" onClick={start} disabled={!agreed || busy}>
-              {busy ? "Please wait..." : "Continue"}
+              {busy ? "Please wait..." : "Continue to card details"}
             </button>
           </div>
         </>
@@ -194,7 +201,7 @@ export default function CardSetup({
 
       {step === "form" && secret && stripePromise && (
         <Elements stripe={stripePromise} options={{ clientSecret: secret, appearance }}>
-          <StripeForm onDone={(retry) => finished(savedMessage(retry))} />
+          <StripeForm replacing={!!card} onDone={(retry) => finished(savedMessage(retry))} />
         </Elements>
       )}
     </div>
