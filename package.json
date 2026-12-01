@@ -3,11 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/audio-tracks.mjs && next dev",
+    "dev": "node scripts/check-stripe-env.mjs && node scripts/audio-tracks.mjs && next dev",
     "build": "node scripts/audio-tracks.mjs && prisma generate && next build",
     "db:local": "wrangler d1 migrations apply casher --local",
     "db:remote": "wrangler d1 migrations apply casher --remote",
-    "preview": "node scripts/audio-tracks.mjs && prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "preview": "node scripts/check-stripe-env.mjs && node scripts/audio-tracks.mjs && prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "node scripts/audio-tracks.mjs && prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --include-runtime=false --env-interface CloudflareEnv cloudflare-env.d.ts",
     "test": "tsx --test src/lib/*.test.ts"
