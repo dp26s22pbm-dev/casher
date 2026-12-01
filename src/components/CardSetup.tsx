@@ -48,44 +48,124 @@ function ConsentBox({ title, agreed, onToggle }: { title: string; agreed: boolea
   );
 }
 
-function StripeForm({ onDone }: { onDone: (retry: Retry) => void }) {
-  const stripe = useStripe();
-  const elements = useElements();
+type Saved = { setupIntentId?: string };
+
+/**
+ * Two steps: card details, then the authorization for that card. Nothing is saved until the
+ * second step is confirmed. The Stripe field stays mounted (hidden) during step 2 because
+ * confirmSetup needs it.
+ */
+function Flow({
+  card,
+  detailsSlot,
+  canContinue,
+  prepare,
+  onCancel,
+  onDone,
+}: {
+  card: { brand: string; last4: string } | null;
+  detailsSlot: React.ReactNode;
+  canContinue: boolean;
+  prepare: () => Promise<Saved | { error: string }>;
+  onCancel: () => void;
+  onDone: (retry: Retry) => void;
+}) {
+  const [part, setPart] = useState<"details" | "terms">("details");
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!stripe || !elements) return;
+  async function save() {
     setBusy(true);
     setError("");
-    const { error: err, setupIntent } = await stripe.confirmSetup({ elements, redirect: "if_required" });
-    if (err || !setupIntent) {
+    try {
+      const r = await prepare();
+      if ("error" in r) return setError(r.error);
+      const res = await fetch("/api/payment/confirm", {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({ setupIntentId: r.setupIntentId, consent: true }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) onDone(data?.retry ?? null);
+      else setError(data?.error ?? "Could not save card");
+    } catch {
+      setError("Could not reach the server. Try again.");
+    } finally {
       setBusy(false);
-      return setError(err?.message ?? "Card setup failed");
     }
-    const res = await fetch("/api/payment/confirm", {
-      method: "POST",
-      headers: json,
-      body: JSON.stringify({ setupIntentId: setupIntent.id, consent: true }),
-    });
-    setBusy(false);
-    const data = await res.json().catch(() => null);
-    if (res.ok) onDone(data?.retry ?? null);
-    else setError(data?.error ?? "Could not save card");
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
-      {/* Stripe adds its own mandate text for saved cards. */}
-      <PaymentElement options={{ terms: { card: "always" } }} />
+    <div className="space-y-3">
       {error && <p className="t-pink" role="alert">** {error} **</p>}
-      <button className="key center" disabled={busy || !stripe}>{busy ? "Please wait..." : "Save card"}</button>
-    </form>
+
+      <div hidden={part !== "details"} className="space-y-3">
+        <p className="t-sub">
+          Step 1 of 2. {card
+            ? `Enter the NEW card. ${card.brand.toUpperCase()} **** ${card.last4} stays on file until the new card is saved.`
+            : "Enter your card."}
+        </p>
+        {detailsSlot}
+        <div className="row">
+          <button type="button" className="key ghost !w-auto" onClick={onCancel}>Cancel</button>
+          <button type="button" className="key center grow" disabled={!canContinue} onClick={() => { setError(""); setPart("terms"); }}>
+            Continue to authorization
+          </button>
+        </div>
+      </div>
+
+      {part === "terms" && (
+        <>
+          <p className="t-sub">Step 2 of 2. The authorization below applies to the new card. Nothing is saved until you press Save card.</p>
+          <ConsentBox title={card ? "New card authorization" : "Charge authorization"} agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
+          <div className="row">
+            <button type="button" className="key ghost !w-auto" onClick={() => { setPart("details"); setAgreed(false); setError(""); }} disabled={busy}>Back</button>
+            <button type="button" className="key center grow" onClick={save} disabled={!agreed || busy}>
+              {busy ? "Please wait..." : "Save card"}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
-type Step = "idle" | "terms" | "form";
+/** Real Stripe: the card field, then confirmSetup once the user has authorized. */
+function StripeFlow(props: { card: { brand: string; last4: string } | null; onCancel: () => void; onDone: (retry: Retry) => void }) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [complete, setComplete] = useState(false);
+
+  async function prepare(): Promise<Saved | { error: string }> {
+    if (!stripe || !elements) return { error: "Card form is still loading" };
+    const { error: err, setupIntent } = await stripe.confirmSetup({ elements, redirect: "if_required" });
+    if (err || !setupIntent) return { error: err?.message ?? "Card setup failed" };
+    return { setupIntentId: setupIntent.id };
+  }
+
+  return (
+    <Flow
+      {...props}
+      canContinue={complete && !!stripe}
+      prepare={prepare}
+      // Stripe adds its own mandate text for saved cards.
+      detailsSlot={<PaymentElement options={{ terms: { card: "always" } }} onChange={(e) => setComplete(e.complete)} />}
+    />
+  );
+}
+
+/** No Stripe keys: there is no card to enter, so step 1 only says so. */
+function MockFlow(props: { card: { brand: string; last4: string } | null; onCancel: () => void; onDone: (retry: Retry) => void }) {
+  return (
+    <Flow
+      {...props}
+      canContinue
+      prepare={async () => ({})}
+      detailsSlot={<p className="t-sub t-pink !normal-case">Mock payments: no card details are needed. A pretend card is saved. Nothing is ever charged.</p>}
+    />
+  );
+}
 
 export default function CardSetup({
   card,
@@ -97,19 +177,26 @@ export default function CardSetup({
   onSaved: (message: string) => void;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>("idle");
+  const [open, setOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [secret, setSecret] = useState<string | null>(null);
+  const [mock, setMock] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   // A card saved before consent was recorded: agree without replacing it.
   const needsConsentOnly = !!card && !consented;
 
-  function finished(message: string) {
-    setStep("idle");
-    setAgreed(false);
+  function close() {
+    setOpen(false);
     setSecret(null);
+    setMock(false);
+    setError("");
+  }
+
+  function finished(message: string) {
+    close();
+    setAgreed(false);
     router.refresh();
     onSaved(message);
   }
@@ -128,6 +215,7 @@ export default function CardSetup({
     }
   }
 
+  /** Open the card details step. Asks the server for a Stripe SetupIntent first. */
   async function start() {
     setError("");
     setBusy(true);
@@ -136,16 +224,12 @@ export default function CardSetup({
       const data = await res.json().catch(() => null);
       if (!res.ok) return setError(data?.error ?? "Could not start setup");
       if (data.provider === "mock") {
-        // No Stripe keys configured: save a fake card so the rest of the app can be tried.
-        const c = await fetch("/api/payment/confirm", { method: "POST", headers: json, body: JSON.stringify({ consent: true }) });
-        const saved = await c.json().catch(() => null);
-        if (c.ok) finished(savedMessage(saved?.retry ?? null));
-        else setError(saved?.error ?? "Could not save card");
-        return;
+        setMock(true);
+      } else {
+        if (!stripePromise) return setError("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set.");
+        setSecret(data.clientSecret);
       }
-      if (!stripePromise) return setError("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set.");
-      setSecret(data.clientSecret);
-      setStep("form");
+      setOpen(true);
     } catch {
       setError("Could not reach the server. Try again.");
     } finally {
@@ -153,48 +237,40 @@ export default function CardSetup({
     }
   }
 
+  const done = (retry: Retry) => finished(savedMessage(retry));
+
   return (
     <div className="space-y-[0.9em]">
       <div className="panel leader">
-        <span className="t-sub">Card on file</span>
+        <span className="t-sub">{card && open ? "Current card" : "Card on file"}</span>
         <span>{card ? `${card.brand.toUpperCase()} **** ${card.last4}` : "NONE"}</span>
       </div>
-      {error && <p className="t-pink" role="alert">** {error} **</p>}
+      {error && !open && <p className="t-pink" role="alert">** {error} **</p>}
 
-      {step === "idle" && needsConsentOnly && (
+      {!open && needsConsentOnly && (
         <>
           <p className="t-pink">** AUTHORIZE CHARGES TO CREATE GOALS. **</p>
           <ConsentBox title="Charge authorization" agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
           <button className="key center" onClick={authorizeExisting} disabled={!agreed || busy}>
             {busy ? "Please wait..." : "Authorize charges"}
           </button>
-          <button className="key ghost center" onClick={() => { setAgreed(false); setError(""); setStep("terms"); }} disabled={busy}>
-            Replace card
+          <button className="key ghost center" onClick={start} disabled={busy}>
+            {busy ? "Please wait..." : "Replace card"}
           </button>
         </>
       )}
 
-      {step === "idle" && !needsConsentOnly && (
-        <button className="key center" onClick={() => setStep("terms")}>
-          {card ? "Replace card" : "Add card"}
+      {!open && !needsConsentOnly && (
+        <button className="key center" onClick={start} disabled={busy}>
+          {busy ? "Please wait..." : card ? "Replace card" : "Add card"}
         </button>
       )}
 
-      {step === "terms" && (
-        <>
-          <ConsentBox title={card ? "Replace card" : "Add card"} agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
-          <div className="row">
-            <button className="key ghost !w-auto" onClick={() => { setStep("idle"); setAgreed(false); setError(""); }} disabled={busy}>Cancel</button>
-            <button className="key center grow" onClick={start} disabled={!agreed || busy}>
-              {busy ? "Please wait..." : "Continue"}
-            </button>
-          </div>
-        </>
-      )}
+      {open && mock && <MockFlow card={card} onCancel={close} onDone={done} />}
 
-      {step === "form" && secret && stripePromise && (
+      {open && secret && stripePromise && (
         <Elements stripe={stripePromise} options={{ clientSecret: secret, appearance }}>
-          <StripeForm onDone={(retry) => finished(savedMessage(retry))} />
+          <StripeFlow card={card} onCancel={close} onDone={done} />
         </Elements>
       )}
     </div>

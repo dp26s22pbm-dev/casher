@@ -70,8 +70,20 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
   async function eject() {
     setScreen("bye");
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
-    setTimeout(() => { router.push("/"); router.refresh(); }, 1600);
+    setTimeout(() => { router.push("/"); router.refresh(); }, 3200);
   }
+
+  // The card reader in the photo (CardSlot, in AtmStage) ejects the card too (data-slot="eject" while signed in).
+  useEffect(() => {
+    const stage = document.querySelector<HTMLElement>(".atm-stage");
+    const onSlot = () => { if (screen !== "bye") void eject(); };
+    stage?.setAttribute("data-slot", "eject");
+    window.addEventListener("casher:slot", onSlot);
+    return () => {
+      stage?.removeAttribute("data-slot");
+      window.removeEventListener("casher:slot", onSlot);
+    };
+  });
 
   // Keyboard: 1-4 pick menu items, Escape returns to the menu.
   useEffect(() => {

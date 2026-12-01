@@ -229,34 +229,74 @@ select.input option { background: #06356e; color: var(--amber); }
 }
 .atm-speaker:hover { box-shadow: 0 0 calc(18 * var(--u)) rgba(92, 243, 255, 0.55); }
 .atm-speaker:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.atm-speaker[data-muted="true"] {
-  background:
-    linear-gradient(to top right, transparent calc(50% - 3px), rgba(255, 90, 90, 0.9) calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)),
-    rgba(6, 10, 26, 0.55);
+.atm-speaker[data-muted="true"] { background: rgba(6, 10, 26, 0.55); }
+
+/* Boombox tuner display (photo px x 0-322, y 496-536): a dim warm glow while the music plays, off when muted. */
+.atm-radio-glow {
+  position: absolute;
+  left: calc(50% + (0 - 772.5) * var(--u));
+  top: calc(50% + (496 - 820) * var(--u));
+  width: calc(322 * var(--u));
+  height: calc(40 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 190, 120, 0.5) 0%, rgba(255, 171, 99, 0.28) 55%, rgba(255, 171, 99, 0.12) 100%);
+  box-shadow: 0 0 calc(22 * var(--u)) rgba(255, 171, 99, 0.35);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
 }
+.atm-radio-glow[data-on="true"] { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .atm-radio-glow { transition: none; } }
+
+/* Card reader: invisible hit area over the photo. Signed in it ejects the card; at the idle prompt it starts sign in (same as touching the screen). */
+.atm-slot {
+  position: absolute;
+  left: calc(50% + (510 - 772.5) * var(--u));
+  top: calc(50% + (1090 - 820) * var(--u));
+  width: calc(215 * var(--u));
+  height: calc(110 * var(--u));
+  display: none;
+  padding: 0;
+  border: 0;
+  border-radius: calc(10 * var(--u));
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.atm-stage[data-slot] .atm-slot { display: block; }
+.atm-slot:hover { box-shadow: 0 0 calc(18 * var(--u)) rgba(92, 243, 255, 0.55); }
+.atm-slot:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
 /* Phones and other portrait windows: the screen covers the boombox, so show a mute icon instead. */
 .atm-mute-icon { display: none; }
 @media (max-aspect-ratio: 4/5) {
-  .atm-speaker { display: none; }
+  .atm-speaker, .atm-radio-glow, .atm-stage[data-slot] .atm-slot { display: none; }
   .atm-mute-icon {
     position: absolute;
     z-index: 30;
     bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     left: calc(24px + env(safe-area-inset-left, 0px));
+    /* Same look and size as the "Eject card" key (.key.ghost): this button sits outside .atm-screen, so it
+       recomputes the screen's font size (clamp(14px, 2.1cqw, 24px) of the glass's inner width). */
+    --glass-inner: calc(var(--w) - 2 * clamp(8px, calc(var(--w) * 0.028), 30px));
+    box-sizing: border-box;
     display: flex;
-    width: 44px;
-    height: 30px;
-    padding: 5px 9px;
-    /* Card-eject shape: a card with a clipped corner, like a card sliding out of the slot. */
-    border: 1px solid rgba(255, 171, 99, 0.5);
-    border-radius: 4px;
-    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
-    background: rgba(6, 10, 26, 0.6);
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(14px, calc(var(--glass-inner) * 0.021), 24px);
+    line-height: 1.35;
+    width: calc(7.7em + 4px);
+    padding: 0.55em 0.9em;
+    border: 2px solid var(--amber-soft);
+    border-radius: 0;
+    background: rgba(2, 30, 80, 0.4);
     color: var(--amber);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
+  .atm-mute-icon svg { width: auto; height: 1.35em; }
+  .atm-mute-icon:hover, .atm-mute-icon:focus-visible { background: var(--amber); color: var(--ink); }
   .atm-mute-icon[data-muted="true"] { color: rgba(255, 171, 99, 0.55); }
   .atm-mute-icon:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 }
