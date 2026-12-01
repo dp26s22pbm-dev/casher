@@ -281,7 +281,9 @@ select.input option { background: #06356e; color: var(--amber); }
     --bar-fs: clamp(14px, calc(var(--glass-inner) * 0.021), 24px);
     --bar-h: calc(2.45 * var(--bar-fs) + 4px);
   }
-  .atm-content { bottom: calc(var(--bar-inset) + var(--bar-h)); }
+  /* The content stops one inset above the buttons (the same gap as the buttons' gap to the screen bottom). Its own
+     bottom padding is dropped so that gap isn't doubled when scrolled to the end. */
+  .atm-content { bottom: calc(2 * var(--bar-inset) + var(--bar-h)); padding-bottom: 0; }
   .atm-eject-phone {
     display: block;
     position: absolute;
