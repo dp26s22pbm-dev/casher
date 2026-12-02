@@ -325,6 +325,16 @@ select.input option { background: #06356e; color: var(--amber); }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Every button along the bottom (Cancel/Back/Next, music, Eject card) matches the Eject card key's size. */
+  .atm-eject-phone, .atm-mute-icon, .atm-content .foot .key {
+    box-sizing: border-box;
+    width: calc(8.2em + 4px) !important;
+    min-width: 0 !important;
+    padding: 0.55em 0.9em;
+    line-height: 1.35;
+    text-align: center;
+    white-space: nowrap;
+  }
   .atm-mute-icon svg { width: auto; height: 1.35em; }
   @media (hover: hover) { .atm-mute-icon:hover { background: var(--amber); color: var(--ink); } }
   .atm-mute-icon[data-muted="true"] { color: rgba(255, 171, 99, 0.55); }
