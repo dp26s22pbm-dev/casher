@@ -29,13 +29,14 @@ export default function AuthForm({ onCancel }: { onCancel: () => void }) {
 
   return (
     <>
-    <form onSubmit={submit} className="atm-content">
+    <form onSubmit={submit} className="atm-content auth-form">
+      <div className="auth-body">
       <div>
         <h1 className="t-title">Welcome to Casher</h1>
         <p className="t-sub mt-[0.3em]">Please identify yourself</p>
       </div>
 
-      <div className="cols" role="group" aria-label="Account">
+      <div className="cols-2" role="group" aria-label="Account">
         <button type="button" className="key center" aria-pressed={mode === "signup"} onClick={() => setMode("signup")}>New account</button>
         <button type="button" className="key center" aria-pressed={mode === "login"} onClick={() => setMode("login")}>Sign in</button>
       </div>
@@ -59,6 +60,7 @@ export default function AuthForm({ onCancel }: { onCancel: () => void }) {
       </div>
 
       <p className="msg t-pink" role="alert">{error && `** ${error} **`}</p>
+      </div>
 
       <div className="foot foot-auth">
         <button type="button" className="key ghost foot-cancel" onClick={onCancel}>Cancel</button>
