@@ -68,7 +68,28 @@ test("no card on file is recorded", async () => {
 });
 
 test("recurring next deadline skips past now", () => {
-  const n = nextDeadline(past(24 * 10), "daily", new Date());
+  const n = nextDeadline(past(24 * 10), "daily", null, new Date());
   assert.ok(n && n > new Date());
   assert.equal(nextDeadline(new Date(), "none"), null);
+});
+
+test("repeating goal stops after its end date", () => {
+  const first = new Date("2026-12-30T23:55:00Z");
+  const now = new Date("2026-12-30T12:00:00Z");
+  const endsAt = new Date("2027-01-01T23:59:59Z");
+  const second = nextDeadline(first, "daily", endsAt, now);
+  assert.equal(second?.toISOString(), "2026-12-31T23:55:00.000Z");
+  const third = nextDeadline(second!, "daily", endsAt, now);
+  assert.equal(third?.toISOString(), "2027-01-01T23:55:00.000Z");
+  assert.equal(nextDeadline(third!, "daily", endsAt, now), null);
+  assert.ok(nextDeadline(third!, "daily", null, now)); // no end date: indefinite
+});
+
+test("completing the last occurrence does not spawn another", async () => {
+  const u = await mkUser(true);
+  const g = await db.goal.create({
+    data: { userId: u.id, title: "Run", penaltyCents: 1000, charityId: "eff", deadline: future(5), recurrence: "daily", endsAt: future(10) },
+  });
+  assert.deepEqual(await completeGoal(db, u.id, g.id), { ok: true });
+  assert.equal(await db.goal.count({ where: { userId: u.id, status: "active" } }), 0);
 });

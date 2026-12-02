@@ -15,4 +15,6 @@ export const goalSchema = z.object({
   charityId: z.string().refine(isValidCharity, "Unknown charity"),
   deadline: z.coerce.date(),
   recurrence: z.enum(["none", "daily", "weekly"]).default("none"),
+  // Repeating goals only: no occurrence is created with a deadline after this. Empty = never ends.
+  endsAt: z.preprocess((v) => (v == null || v === "" ? null : v), z.coerce.date().nullable()),
 });
