@@ -2,13 +2,18 @@ import type { PrismaClient } from "@prisma/client";
 import { charityName } from "./charities";
 import type { PaymentProvider } from "./payments";
 
-export function nextDeadline(deadline: Date, recurrence: string, now = new Date()): Date | null {
+/**
+ * The deadline of the next occurrence of a repeating goal, or null if it doesn't repeat or the
+ * series has ended. An occurrence is only created if its deadline is on or before `endsAt`.
+ */
+export function nextDeadline(deadline: Date, recurrence: string, endsAt: Date | null = null, now = new Date()): Date | null {
   const step = recurrence === "daily" ? 1 : recurrence === "weekly" ? 7 : 0;
   if (!step) return null;
   const d = new Date(deadline);
   // Advance past "now" so a long-idle recurring goal doesn't spawn a backlog of misses.
   do d.setDate(d.getDate() + step);
   while (d <= now);
+  if (endsAt && d > endsAt) return null;
   return d;
 }
 
@@ -70,7 +75,7 @@ export async function settleOverdueGoals(db: PrismaClient, provider: PaymentProv
       },
     });
 
-    const next = nextDeadline(goal.deadline, goal.recurrence, now);
+    const next = nextDeadline(goal.deadline, goal.recurrence, goal.endsAt, now);
     if (next) {
       await db.goal.create({
         data: {
@@ -81,6 +86,7 @@ export async function settleOverdueGoals(db: PrismaClient, provider: PaymentProv
           charityId: goal.charityId,
           deadline: next,
           recurrence: goal.recurrence,
+          endsAt: goal.endsAt,
         },
       });
     }
@@ -102,7 +108,7 @@ export async function completeGoal(db: PrismaClient, userId: string, goalId: str
   });
   if (claimed.count === 0) return { ok: false as const, error: "Goal is already settled" };
 
-  const next = nextDeadline(goal.deadline, goal.recurrence, now);
+  const next = nextDeadline(goal.deadline, goal.recurrence, goal.endsAt, now);
   if (next) {
     await db.goal.create({
       data: {
@@ -113,6 +119,7 @@ export async function completeGoal(db: PrismaClient, userId: string, goalId: str
         charityId: goal.charityId,
         deadline: next,
         recurrence: goal.recurrence,
+        endsAt: goal.endsAt,
       },
     });
   }

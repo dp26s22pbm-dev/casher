@@ -29,6 +29,10 @@ export async function POST(req: Request) {
   if (d.deadline.getTime() <= Date.now() + 60_000) {
     return NextResponse.json({ error: "Deadline must be in the future." }, { status: 400 });
   }
+  const endsAt = d.recurrence === "none" ? null : d.endsAt;
+  if (endsAt && endsAt.getTime() < d.deadline.getTime()) {
+    return NextResponse.json({ error: "The end date must be on or after the first deadline." }, { status: 400 });
+  }
   const goal = await db.goal.create({
     data: {
       userId: user.id,
@@ -38,6 +42,7 @@ export async function POST(req: Request) {
       charityId: d.charityId,
       deadline: d.deadline,
       recurrence: d.recurrence,
+      endsAt,
     },
   });
   return NextResponse.json({ goal });

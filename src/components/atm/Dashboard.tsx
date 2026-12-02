@@ -17,6 +17,7 @@ export type GoalView = {
   penaltyCents: number;
   charityId: string;
   recurrence: string;
+  endsAt: string | null;
   status: string;
   canRemove: boolean;
   penalty: { status: string; amountCents: number; charityId: string; errorMessage: string | null } | null;
@@ -159,7 +160,12 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
               {g.description && <p className="t-sub !normal-case">{g.description}</p>}
               <p className="t-sub">
                 Due <LocalTime iso={g.deadline} /> | <span className="t-pink">{usd(g.penaltyCents)}</span> to {charityName(g.charityId)}
-                {g.recurrence !== "none" && ` | repeats ${g.recurrence}`}
+                {g.recurrence !== "none" && (
+                  <>
+                    {` | repeats ${g.recurrence}, `}
+                    {g.endsAt ? <>until <LocalTime iso={g.endsAt} dateOnly /></> : "no end date"}
+                  </>
+                )}
               </p>
               <GoalActions id={g.id} canRemove={g.canRemove} onNotice={say} />
             </div>

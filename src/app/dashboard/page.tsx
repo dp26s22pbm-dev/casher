@@ -30,6 +30,7 @@ export default async function DashboardPage() {
     penaltyCents: g.penaltyCents,
     charityId: g.charityId,
     recurrence: g.recurrence,
+    endsAt: g.endsAt?.toISOString() ?? null,
     status: g.status,
     canRemove: Date.now() - g.createdAt.getTime() <= GRACE_MS,
     penalty: g.penalty

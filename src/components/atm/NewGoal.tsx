@@ -13,6 +13,20 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const toLocalInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const inFuture = (hours: number) => toLocalInput(new Date(Date.now() + hours * 3_600_000));
 const formatWhen = (v: string) => new Date(v).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const formatDay = (v: string) => new Date(`${v}T00:00`).toLocaleDateString(undefined, { dateStyle: "medium" });
+const formatTime = (hhmm: string) => new Date(`2000-01-01T${hhmm}`).toLocaleTimeString(undefined, { timeStyle: "short" });
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** The next time the daily (or weekly, on `weekday`) cutoff falls at least a minute from now. */
+function firstOccurrence(hhmm: string, weekday: number | null, now = new Date()): Date | null {
+  const [h, m] = hhmm.split(":").map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+  const d = new Date(now);
+  d.setHours(h, m, 0, 0);
+  if (weekday !== null) d.setDate(d.getDate() + ((weekday - d.getDay() + 7) % 7));
+  while (d.getTime() <= now.getTime() + 60_000) d.setDate(d.getDate() + (weekday === null ? 1 : 7));
+  return d;
+}
 
 export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: string; onDone: () => void; onCancel: () => void }) {
   const router = useRouter();
@@ -21,17 +35,33 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
   const [description, setDescription] = useState("");
   const [deadline, setDeadline] = useState("");
   const [recurrence, setRecurrence] = useState<Recurrence>("none");
+  const [cutoff, setCutoff] = useState("23:55");
+  const [weekday, setWeekday] = useState(1);
+  const [ends, setEnds] = useState<"never" | "date">("never");
+  const [endDate, setEndDate] = useState("");
   const [amount, setAmount] = useState("10");
   const [charityId, setCharityId] = useState(CHARITIES[0].id);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // For a repeating goal the first deadline is derived from the daily/weekly cutoff.
+  const first = recurrence === "none" ? (deadline ? new Date(deadline) : null) : firstOccurrence(cutoff, recurrence === "weekly" ? weekday : null);
+  const endsAt = recurrence !== "none" && ends === "date" && endDate ? new Date(`${endDate}T23:59:59`) : null;
+
   function validate(s: number) {
     if (s === 0 && !title.trim()) return "Enter a goal.";
     if (s === 1) {
-      const t = new Date(deadline).getTime();
-      if (!deadline || Number.isNaN(t)) return "Choose a deadline.";
-      if (t <= Date.now() + 60_000) return "Deadline must be at least a minute from now.";
+      if (recurrence === "none") {
+        const t = new Date(deadline).getTime();
+        if (!deadline || Number.isNaN(t)) return "Choose a deadline.";
+        if (t <= Date.now() + 60_000) return "Deadline must be at least a minute from now.";
+      } else {
+        if (!first) return "Choose a time of day.";
+        if (ends === "date") {
+          if (!endsAt || Number.isNaN(endsAt.getTime())) return "Choose an end date.";
+          if (endsAt < first) return `The first deadline is ${formatWhen(first.toISOString())}. The end date can't be earlier.`;
+        }
+      }
     }
     if (s === 2) {
       const n = Number(amount);
@@ -67,7 +97,8 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
           penaltyDollars: amount,
           charityId,
           recurrence,
-          deadline: new Date(deadline).toISOString(),
+          deadline: first!.toISOString(),
+          endsAt: endsAt ? endsAt.toISOString() : null,
         }),
       });
       if (res.ok) {
@@ -107,17 +138,8 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
 
       {step === 1 && (
         <div className="space-y-[0.9em]">
-          <label className="field">
-            <span className="t-sub">Finish by</span>
-            <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} autoFocus className="input" />
-          </label>
-          <div className="row wrap">
-            <button type="button" className="key ghost center !w-auto" onClick={() => setDeadline(inFuture(1))}>+1 hour</button>
-            <button type="button" className="key ghost center !w-auto" onClick={() => setDeadline(inFuture(24))}>+1 day</button>
-            <button type="button" className="key ghost center !w-auto" onClick={() => setDeadline(inFuture(24 * 7))}>+1 week</button>
-          </div>
           <div>
-            <p className="t-sub mb-[0.3em]">Repeats</p>
+            <p className="t-sub mb-[0.3em]">How often?</p>
             <div className="row wrap" role="group" aria-label="Repeats">
               {(["none", "daily", "weekly"] as const).map((r) => (
                 <button key={r} type="button" className="key center grow" aria-pressed={recurrence === r} onClick={() => setRecurrence(r)}>
@@ -126,6 +148,49 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
               ))}
             </div>
           </div>
+
+          {recurrence === "none" ? (
+            <>
+              <label className="field">
+                <span className="t-sub">Finish by</span>
+                <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="input" />
+              </label>
+              <div className="row wrap">
+                <button type="button" className="key ghost center !w-auto" onClick={() => setDeadline(inFuture(1))}>+1 hour</button>
+                <button type="button" className="key ghost center !w-auto" onClick={() => setDeadline(inFuture(24))}>+1 day</button>
+                <button type="button" className="key ghost center !w-auto" onClick={() => setDeadline(inFuture(24 * 7))}>+1 week</button>
+              </div>
+            </>
+          ) : (
+            <>
+              {recurrence === "weekly" && (
+                <label className="field">
+                  <span className="t-sub">Due every</span>
+                  <select value={weekday} onChange={(e) => setWeekday(Number(e.target.value))} className="input">
+                    {DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+                  </select>
+                </label>
+              )}
+              <label className="field">
+                <span className="t-sub">{recurrence === "daily" ? "Due every day by" : "Due by"}</span>
+                <input type="time" value={cutoff} onChange={(e) => setCutoff(e.target.value)} className="input" />
+              </label>
+              <div>
+                <p className="t-sub mb-[0.3em]">Stop repeating</p>
+                <div className="row wrap" role="group" aria-label="End">
+                  <button type="button" className="key center grow" aria-pressed={ends === "never"} onClick={() => setEnds("never")}>Never</button>
+                  <button type="button" className="key center grow" aria-pressed={ends === "date"} onClick={() => setEnds("date")}>On a date</button>
+                </div>
+                {ends === "date" && (
+                  <label className="field mt-[0.6em]">
+                    <span className="t-sub">Last day</span>
+                    <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="input" />
+                  </label>
+                )}
+              </div>
+              {first && <p className="t-sub !normal-case">First deadline: {formatWhen(first.toISOString())}</p>}
+            </>
+          )}
         </div>
       )}
 
@@ -164,15 +229,25 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
           <div className="panel space-y-[0.35em]">
             <p className="leader"><span className="t-sub">Goal</span><span className="text-right">{title}</span></p>
             {description && <p className="leader"><span className="t-sub">Details</span><span className="text-right">{description}</span></p>}
-            <p className="leader"><span className="t-sub">Finish by</span><span>{formatWhen(deadline)}</span></p>
-            <p className="leader"><span className="t-sub">Repeats</span><span>{recurrence === "none" ? "ONCE" : recurrence.toUpperCase()}</span></p>
+            {recurrence === "none" ? (
+              <p className="leader"><span className="t-sub">Finish by</span><span>{formatWhen(deadline)}</span></p>
+            ) : (
+              <>
+                <p className="leader"><span className="t-sub">Due</span><span className="text-right">{recurrence === "daily" ? "EVERY DAY" : `EVERY ${DAYS[weekday].toUpperCase()}`} BY {formatTime(cutoff)}</span></p>
+                <p className="leader"><span className="t-sub">First due</span><span>{first && formatWhen(first.toISOString())}</span></p>
+                <p className="leader"><span className="t-sub">Last day</span><span>{endsAt ? formatDay(endDate) : "NO END DATE"}</span></p>
+              </>
+            )}
             <hr className="rule" />
             <p className="leader"><span className="t-sub">Penalty</span><span className="t-pink">{usd(Math.round(dollars * 100))}</span></p>
             <p className="leader"><span className="t-sub">To</span><span className="text-right">{charityName(charityId)}</span></p>
             <p className="leader"><span className="t-sub">Charged to</span><span>{cardLabel}</span></p>
           </div>
           <p className="t-sub !normal-case">
-            Finish in time and nothing is charged. Miss the deadline and {usd(Math.round(dollars * 100))} is charged to your card. A goal can only be removed within 10 minutes of creating it.
+            {recurrence === "none"
+              ? `Finish in time and nothing is charged. Miss the deadline and ${usd(Math.round(dollars * 100))} is charged to your card.`
+              : `Finish in time and nothing is charged. Each time you miss a deadline, ${usd(Math.round(dollars * 100))} is charged to your card. ${endsAt ? `After ${formatDay(endDate)} no new deadlines are created.` : "Deadlines continue until you stop them."}`}{" "}
+            A goal can only be removed within 10 minutes of creating it.
           </p>
         </div>
       )}

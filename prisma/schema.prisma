@@ -34,6 +34,7 @@ model Goal {
   charityId     String
   deadline      DateTime
   recurrence    String    @default("none") // none | daily | weekly
+  endsAt        DateTime? // last moment a repeating goal may still have a deadline; null = repeats indefinitely
   status        String    @default("active") // active | completed | missed
   completedAt   DateTime?
   settledAt     DateTime?
