@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
@@ -74,6 +74,13 @@ function Flow({
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  // The screen scrolls inside .atm-content, which keeps its scroll position when the step
+  // changes. Start each step at the top.
+  useEffect(() => {
+    topRef.current?.closest(".atm-content")?.scrollTo({ top: 0 });
+  }, [part]);
 
   async function save() {
     setBusy(true);
@@ -97,7 +104,7 @@ function Flow({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" ref={topRef}>
       {error && <p className="t-pink" role="alert">** {error} **</p>}
 
       <div hidden={part !== "details"} className="space-y-3">
