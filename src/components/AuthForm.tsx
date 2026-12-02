@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 export default function AuthForm({ onCancel }: { onCancel: () => void }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "signup">("signup");
+  const [mode, setMode] = useState<"login" | "signup">("login");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
