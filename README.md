@@ -10,7 +10,7 @@ The whole app lives inside the screen of an ATM. `public/atm.webp` is the photo 
 
 ### Sound
 
-`public/audio` holds the background songs (any mp3 dropped in there is picked up on the next build). One song starts at random, and each time a song ends the next one is chosen at random from the others. `public/sfx/store-ambience.mp3` is a recording of a convenience store that loops underneath the music the whole time, and it is not part of the song list. The mute button silences both.
+`public/audio` holds the background songs (any mp3 dropped in there is picked up on the next build). One song starts at random, and each time a song ends the next one is chosen at random from the others. The mute button silences it.
 
 ## Run it locally
 
