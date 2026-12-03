@@ -5,13 +5,11 @@
 export const CONSENT_VERSION = "2026-12-03-v5";
 
 export const CONSENT_TEXT =
-  "I authorize Casher to charge the card I have on file, including a card I am saving now. Each charge is in US dollars. " +
-  "If I have not marked a goal done by its deadline, Casher may charge the penalty amount I set on that goal, automatically and without further notice. " +
-  "The penalty is Casher's revenue. " +
-  "A goal can only be removed within 10 minutes of creating it. " +
-  "I can replace my card at any time, and the card on file when a deadline is missed is the card that is charged. " +
-  "If that charge fails, or there is no card on file, the penalty stays unpaid. " +
-  "Until it is paid, I cannot create new goals, and I authorize Casher to charge it to the next card I save.";
+  "I authorize Casher to automatically charge my card on file (including the card I am saving now) in US dollars whenever I fail to mark a goal done by its deadline. " +
+  "Casher will charge the penalty amount I set for that goal without further notice, and retains all penalties as revenue. " +
+  "Goals can only be removed within 10 minutes of creation. " +
+  "I can replace my card at any time; the card on file at the time of a missed deadline will be charged. " +
+  "If a charge fails or no card is on file, my account carries an unpaid balance, blocking me from creating new goals until it is paid, and I authorize Casher to charge that balance to the next card I save.";
 
 export function hasCurrentConsent(u: { consentAt: Date | null; consentVersion: string | null }): boolean {
   return !!u.consentAt && u.consentVersion === CONSENT_VERSION;
