@@ -64,7 +64,7 @@ export default function AuthForm({ onCancel }: { onCancel: () => void }) {
 
       <div className="foot foot-auth">
         <button type="button" className="key ghost foot-cancel" onClick={onCancel}>Cancel</button>
-        <button className="key center !w-auto min-w-[10em]" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create account" : "Enter"}</button>
+        <button className="key center auth-submit !w-auto min-w-[10em]" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create account" : "Enter"}</button>
       </div>
     </form>
     {/* Phones: the Eject card key sits in the bottom bar (where it is once signed in) and replaces Cancel. */}
