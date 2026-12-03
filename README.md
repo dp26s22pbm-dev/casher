@@ -1,6 +1,6 @@
 # Casher
 
-Set a goal, a deadline, a penalty amount and a cause. Mark the goal done before the deadline and nothing happens. Miss it and your saved card is charged, with the penalty recorded against the cause you picked.
+Set a goal, a deadline and a penalty amount. Mark the goal done before the deadline and nothing happens. Miss it and your saved card is charged, and Casher keeps the penalty. It is not a donation and none of it goes to charity.
 
 Runs on Cloudflare Workers (Next.js through OpenNext) with a D1 database. A cron trigger checks for missed goals every 5 minutes.
 
@@ -86,9 +86,11 @@ Edit `prisma/schema.prisma`, then add a new SQL file to `migrations/` (for examp
 
 ## Where the money goes
 
-Stripe pays the charges out to **your** Stripe account. The app records which cause each penalty belongs to, but it doesn't disburse to the organizations. Passing money to charities automatically needs either a donation API (for example Every.org or The Giving Block) or Stripe Connect with each recipient onboarded. Paying money onward to individuals can bring money-transmission rules into play, so check that before building it.
+Penalties are Casher's revenue. Stripe pays the charges out to **your** Stripe account and nothing is passed on to a charity or anyone else. The app says so on the welcome screen, when a goal is created, on the Card screen and in the authorization wording in `src/lib/consent.ts`. Keep those in step with how you actually treat the money.
 
-Before going live, also look at: Stripe's rules on penalty-style charges, refund and dispute handling, and consent language at card setup (you're authorizing future charges).
+Penalties used to be attributed to a charity the user picked. The `charityId` columns on `Goal` and `Penalty` remain so those past records stay intact. They are no longer read or shown, and new rows get the default `casher`. Dropping them is a separate, irreversible change to production data.
+
+Before going live, also look at: Stripe's rules on penalty-style charges, refund and dispute handling, how goals created under the old charity wording should be treated (the new `CONSENT_VERSION` makes existing users agree again before they create new goals, but it doesn't stop charges on goals they already have), and consent language at card setup (you're authorizing future charges).
 
 ## Tests
 

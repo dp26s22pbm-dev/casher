@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isValidCharity } from "./charities";
 
 import { MIN_PENALTY_DOLLARS, MAX_PENALTY_DOLLARS } from "./limits";
 
@@ -12,7 +11,6 @@ export const goalSchema = z.object({
     .number()
     .min(MIN_PENALTY_DOLLARS, `The minimum penalty is $${MIN_PENALTY_DOLLARS}.`)
     .max(MAX_PENALTY_DOLLARS, `The maximum penalty is $${MAX_PENALTY_DOLLARS}.`),
-  charityId: z.string().refine(isValidCharity, "Unknown charity"),
   deadline: z.coerce.date(),
   recurrence: z.enum(["none", "daily", "weekly"]).default("none"),
   // Repeating goals only: no occurrence is created with a deadline after this. Empty = never ends.

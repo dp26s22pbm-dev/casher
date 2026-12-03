@@ -30,7 +30,7 @@ type Retry = { paidCents: number; failedCents: number; error: string | null } | 
 
 /** What to tell the user after a card is saved, including any unpaid penalty that was retried. */
 function savedMessage(r: Retry) {
-  let msg = "Card accepted. Charges authorized.";
+  let msg = "Card accepted. Charges authorized. Go forth and finish things.";
   if (r && r.paidCents > 0) msg += ` Unpaid penalty of ${usd(r.paidCents)} charged.`;
   if (r && r.failedCents > 0) msg += ` Unpaid penalty of ${usd(r.failedCents)} could not be charged: ${r.error ?? "declined"}.`;
   return msg;
@@ -177,10 +177,12 @@ function MockFlow(props: { card: { brand: string; last4: string } | null; onCanc
 export default function CardSetup({
   card,
   consented,
+  termsUpdated,
   onSaved,
 }: {
   card: { brand: string; last4: string } | null;
   consented: boolean;
+  termsUpdated: boolean;
   onSaved: (message: string) => void;
 }) {
   const router = useRouter();
@@ -256,7 +258,11 @@ export default function CardSetup({
 
       {!open && needsConsentOnly && (
         <>
-          <p className="t-pink">** AUTHORIZE CHARGES TO CREATE GOALS. **</p>
+          <p className="t-pink">
+            {termsUpdated
+              ? "** OUR TERMS CHANGED: MISSED-GOAL PENALTIES NOW GO TO CASHER, NOT TO CHARITY. READ BELOW AND AGREE AGAIN TO CREATE GOALS. **"
+              : "** AUTHORIZE CHARGES TO CREATE GOALS. **"}
+          </p>
           <ConsentBox title="Charge authorization" agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
           <button className="key center" onClick={authorizeExisting} disabled={!agreed || busy}>
             {busy ? "Please wait..." : "Authorize charges"}

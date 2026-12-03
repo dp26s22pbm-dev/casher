@@ -15,7 +15,7 @@ async function mkUser(card: boolean) {
   });
 }
 const mkGoal = (userId: string, deadline: Date, recurrence = "none") =>
-  db.goal.create({ data: { userId, title: "Run", penaltyCents: 1000, charityId: "eff", deadline, recurrence } });
+  db.goal.create({ data: { userId, title: "Run", penaltyCents: 1000, deadline, recurrence } });
 
 test("missed goal is charged once and recorded", async () => {
   const u = await mkUser(true);
@@ -88,7 +88,7 @@ test("repeating goal stops after its end date", () => {
 test("completing the last occurrence does not spawn another", async () => {
   const u = await mkUser(true);
   const g = await db.goal.create({
-    data: { userId: u.id, title: "Run", penaltyCents: 1000, charityId: "eff", deadline: future(5), recurrence: "daily", endsAt: future(10) },
+    data: { userId: u.id, title: "Run", penaltyCents: 1000, deadline: future(5), recurrence: "daily", endsAt: future(10) },
   });
   assert.deepEqual(await completeGoal(db, u.id, g.id), { ok: true });
   assert.equal(await db.goal.count({ where: { userId: u.id, status: "active" } }), 0);

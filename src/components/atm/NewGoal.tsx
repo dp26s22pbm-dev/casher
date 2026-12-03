@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CHARITIES, charityName } from "@/lib/charities";
 import { usd } from "@/lib/format";
+import { MIN_PENALTY_DOLLARS, MAX_PENALTY_DOLLARS } from "@/lib/limits";
 
 type Recurrence = "none" | "daily" | "weekly";
 const AMOUNTS = [5, 10, 20, 50, 100];
@@ -40,7 +40,6 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
   const [ends, setEnds] = useState<"never" | "date">("never");
   const [endDate, setEndDate] = useState("");
   const [amount, setAmount] = useState("10");
-  const [charityId, setCharityId] = useState(CHARITIES[0].id);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -49,7 +48,7 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
   const endsAt = recurrence !== "none" && ends === "date" && endDate ? new Date(`${endDate}T23:59:59`) : null;
 
   function validate(s: number) {
-    if (s === 0 && !title.trim()) return "Enter a goal.";
+    if (s === 0 && !title.trim()) return "Tell the machine what you plan to do.";
     if (s === 1) {
       if (recurrence === "none") {
         const t = new Date(deadline).getTime();
@@ -65,7 +64,7 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
     }
     if (s === 2) {
       const n = Number(amount);
-      if (!Number.isFinite(n) || n < 1 || n > 500) return "Penalty must be between $1 and $500.";
+      if (!Number.isFinite(n) || n < MIN_PENALTY_DOLLARS || n > MAX_PENALTY_DOLLARS) return `Penalty must be between $${MIN_PENALTY_DOLLARS} and $${MAX_PENALTY_DOLLARS}.`;
     }
     return "";
   }
@@ -95,7 +94,6 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
           title,
           description,
           penaltyDollars: amount,
-          charityId,
           recurrence,
           deadline: first!.toISOString(),
           endsAt: endsAt ? endsAt.toISOString() : null,
@@ -126,11 +124,11 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
       {step === 0 && (
         <div className="space-y-[0.9em]">
           <label className="field">
-            <span className="t-sub">What will you do?</span>
+            <span className="t-sub">What are you going to do?</span>
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Run 5 km" autoFocus className="input" />
           </label>
           <label className="field">
-            <span className="t-sub">Details (optional)</span>
+            <span className="t-sub">Details (optional, but we love a plot)</span>
             <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} className="input" />
           </label>
         </div>
@@ -205,21 +203,15 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
             </div>
             <label className="row mt-[0.6em]">
               <span className="t-sub">Or enter</span>
-              <input type="number" inputMode="numeric" min={1} max={500} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Other amount in dollars" className="input !w-[7em]" />
-              <span className="t-sub">USD, max 500</span>
+              <input type="number" inputMode="numeric" min={MIN_PENALTY_DOLLARS} max={MAX_PENALTY_DOLLARS} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Other amount in dollars" className="input !w-[7em]" />
+              <span className="t-sub">USD, ${MIN_PENALTY_DOLLARS} to ${MAX_PENALTY_DOLLARS}</span>
             </label>
           </div>
-          <div>
-            <p className="t-sub mb-[0.3em]">Money goes to</p>
-            <div className="cols" role="radiogroup" aria-label="Cause">
-              {CHARITIES.map((c) => (
-                <button key={c.id} type="button" role="radio" aria-checked={charityId === c.id} className="key" onClick={() => setCharityId(c.id)}>
-                  {c.name}
-                  {c.kind === "anti-charity" && " (anti-charity)"}
-                  <small>{c.description}</small>
-                </button>
-              ))}
-            </div>
+          <div className="panel space-y-[0.35em]">
+            <p className="t-title !text-[1.05em]">Where does a missed penalty go?</p>
+            <p className="t-sub !normal-case">
+              Straight into Casher&apos;s pocket. We keep it. It&apos;s not a donation and none of it goes to charity. Finish your goal and your money never leaves your wallet.
+            </p>
           </div>
         </div>
       )}
@@ -240,14 +232,14 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
             )}
             <hr className="rule" />
             <p className="leader"><span className="t-sub">Penalty</span><span className="t-pink">{usd(Math.round(dollars * 100))}</span></p>
-            <p className="leader"><span className="t-sub">To</span><span className="text-right">{charityName(charityId)}</span></p>
+            <p className="leader"><span className="t-sub">If missed, Casher keeps it</span><span>YES</span></p>
             <p className="leader"><span className="t-sub">Charged to</span><span>{cardLabel}</span></p>
           </div>
           <p className="t-sub !normal-case">
             {recurrence === "none"
-              ? `Finish in time and nothing is charged. Miss the deadline and ${usd(Math.round(dollars * 100))} is charged to your card.`
-              : `Finish in time and nothing is charged. Each time you miss a deadline, ${usd(Math.round(dollars * 100))} is charged to your card. ${endsAt ? `After ${formatDay(endDate)} no new deadlines are created.` : "Deadlines continue until you stop them."}`}{" "}
-            A goal can only be removed within 10 minutes of creating it.
+              ? `Finish in time and nothing is charged. Miss the deadline and ${usd(Math.round(dollars * 100))} is charged to your card and Casher keeps it.`
+              : `Finish in time and nothing is charged. Each time you miss a deadline, ${usd(Math.round(dollars * 100))} is charged to your card and Casher keeps it. ${endsAt ? `After ${formatDay(endDate)} no new deadlines are created.` : "Deadlines continue until you stop them."}`}{" "}
+            It is not a donation and none of it goes to charity. A goal can only be removed within 10 minutes of creating it.
           </p>
         </div>
       )}

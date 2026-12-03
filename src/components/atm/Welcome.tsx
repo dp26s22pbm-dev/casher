@@ -35,8 +35,8 @@ export default function Welcome() {
       <span className="t-sub max-w-[34em] space-y-[0.35em] !normal-case">
         <span className="t-cyan block !tracking-[0.2em]">CASHER</span>
         <span className="block">1. Set a goal, a deadline and a penalty.</span>
-        <span className="block">2. Pick the cause the money goes to.</span>
-        <span className="block">3. Finish in time and nothing happens. Miss it and your card is charged.</span>
+        <span className="block">2. Finish in time and nothing happens. High fives all around.</span>
+        <span className="block">3. Miss it and Casher keeps your penalty. Yes, really. It does not go to charity.</span>
       </span>
     </button>
   );

@@ -33,7 +33,7 @@ export default function AuthForm({ onCancel }: { onCancel: () => void }) {
       <div className="auth-body">
       <div>
         <h1 className="t-title">Welcome to Casher</h1>
-        <p className="t-sub mt-[0.3em]">Please identify yourself</p>
+        <p className="t-sub mt-[0.3em]">Please identify yourself. This ATM is friendly.</p>
       </div>
 
       <div className="cols-2" role="group" aria-label="Account">

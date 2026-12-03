@@ -1,5 +1,4 @@
 import type { PrismaClient } from "@prisma/client";
-import { charityName } from "./charities";
 import type { PaymentProvider } from "./payments";
 
 /**
@@ -51,7 +50,7 @@ export async function settleOverdueGoals(db: PrismaClient, provider: PaymentProv
         customerId: u.stripeCustomerId,
         paymentMethodId: u.paymentMethodId,
         amountCents: goal.penaltyCents,
-        description: `Casher penalty: "${goal.title}" → ${charityName(goal.charityId)}`,
+        description: `Casher penalty: "${goal.title}"`,
         idempotencyKey: `penalty_${goal.id}`,
       });
       if (r.ok) {
@@ -68,7 +67,6 @@ export async function settleOverdueGoals(db: PrismaClient, provider: PaymentProv
         goalId: goal.id,
         userId: u.id,
         amountCents: goal.penaltyCents,
-        charityId: goal.charityId,
         status,
         providerRef,
         errorMessage,
@@ -83,7 +81,6 @@ export async function settleOverdueGoals(db: PrismaClient, provider: PaymentProv
           title: goal.title,
           description: goal.description,
           penaltyCents: goal.penaltyCents,
-          charityId: goal.charityId,
           deadline: next,
           recurrence: goal.recurrence,
           endsAt: goal.endsAt,
@@ -116,7 +113,6 @@ export async function completeGoal(db: PrismaClient, userId: string, goalId: str
         title: goal.title,
         description: goal.description,
         penaltyCents: goal.penaltyCents,
-        charityId: goal.charityId,
         deadline: next,
         recurrence: goal.recurrence,
         endsAt: goal.endsAt,
@@ -161,7 +157,7 @@ export async function retryUnpaidPenalties(
       customerId: user.stripeCustomerId,
       paymentMethodId: user.paymentMethodId,
       amountCents: p.amountCents,
-      description: `Casher penalty (unpaid, retried): "${p.goal.title}" → ${charityName(p.charityId)}`,
+      description: `Casher penalty (unpaid, retried): "${p.goal.title}"`,
       idempotencyKey: `penalty_${p.goalId}_card_${user.paymentMethodId}`,
     });
     if (r.ok) {

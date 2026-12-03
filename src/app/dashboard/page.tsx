@@ -28,13 +28,12 @@ export default async function DashboardPage() {
     description: g.description,
     deadline: g.deadline.toISOString(),
     penaltyCents: g.penaltyCents,
-    charityId: g.charityId,
     recurrence: g.recurrence,
     endsAt: g.endsAt?.toISOString() ?? null,
     status: g.status,
     canRemove: Date.now() - g.createdAt.getTime() <= GRACE_MS,
     penalty: g.penalty
-      ? { status: g.penalty.status, amountCents: g.penalty.amountCents, charityId: g.penalty.charityId, errorMessage: g.penalty.errorMessage }
+      ? { status: g.penalty.status, amountCents: g.penalty.amountCents, errorMessage: g.penalty.errorMessage }
       : null,
   });
 
@@ -46,6 +45,7 @@ export default async function DashboardPage() {
       email={fresh.email}
       card={fresh.cardLast4 ? { brand: fresh.cardBrand ?? "card", last4: fresh.cardLast4 } : null}
       consented={hasCurrentConsent(fresh)}
+      termsUpdated={!!fresh.consentAt && !hasCurrentConsent(fresh)}
       unpaidCents={goals.reduce((n, g) => n + (g.penalty && UNPAID_STATUSES.includes(g.penalty.status) ? g.penalty.amountCents : 0), 0)}
       mock={provider.name === "mock"}
       active={active.map(view)}

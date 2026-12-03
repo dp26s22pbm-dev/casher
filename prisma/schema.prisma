@@ -31,7 +31,8 @@ model Goal {
   title         String
   description   String    @default("")
   penaltyCents  Int
-  charityId     String
+  // Legacy: penalties used to be attributed to a charity. Kept so past records stay intact. New rows get "casher".
+  charityId     String    @default("casher")
   deadline      DateTime
   recurrence    String    @default("none") // none | daily | weekly
   endsAt        DateTime? // last moment a repeating goal may still have a deadline; null = repeats indefinitely
@@ -52,7 +53,8 @@ model Penalty {
   userId           String
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   amountCents      Int
-  charityId        String
+  // Legacy, see Goal.charityId. Every penalty is now Casher revenue.
+  charityId        String   @default("casher")
   status           String   // succeeded | failed | no_payment_method
   providerRef      String?
   errorMessage     String?

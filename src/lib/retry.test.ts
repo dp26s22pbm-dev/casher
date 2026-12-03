@@ -39,10 +39,10 @@ async function userWithCard(card: boolean) {
 /** A missed goal whose penalty could not be collected. */
 async function unpaidPenalty(userId: string, status: "failed" | "no_payment_method", cents = 500) {
   const goal = await db.goal.create({
-    data: { userId, title: "Run", penaltyCents: cents, charityId: "eff", deadline: past(2), status: "missed", settledAt: new Date() },
+    data: { userId, title: "Run", penaltyCents: cents, deadline: past(2), status: "missed", settledAt: new Date() },
   });
   return db.penalty.create({
-    data: { goalId: goal.id, userId, amountCents: cents, charityId: "eff", status, errorMessage: status === "failed" ? "Your card was declined." : "No card on file" },
+    data: { goalId: goal.id, userId, amountCents: cents, status, errorMessage: status === "failed" ? "Your card was declined." : "No card on file" },
   });
 }
 
@@ -129,7 +129,7 @@ test("nothing is charged when there is no card to charge", async () => {
 
 test("a penalty that fails at the deadline counts as unpaid", async () => {
   const u = await userWithCard(true);
-  await db.goal.create({ data: { userId: u.id, title: "Read", penaltyCents: 500, charityId: "eff", deadline: past(1) } });
+  await db.goal.create({ data: { userId: u.id, title: "Read", penaltyCents: 500, deadline: past(1) } });
   await settleOverdueGoals(db, declines().p);
   assert.deepEqual(await unpaidPenalties(db, u.id), { count: 1, cents: 500 });
 });
