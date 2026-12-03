@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { charityName } from "@/lib/charities";
 import { usd } from "@/lib/format";
 import AutoRefresh from "@/components/AutoRefresh";
 import CardSetup from "@/components/CardSetup";
@@ -15,18 +14,19 @@ export type GoalView = {
   description: string;
   deadline: string;
   penaltyCents: number;
-  charityId: string;
   recurrence: string;
   endsAt: string | null;
   status: string;
   canRemove: boolean;
-  penalty: { status: string; amountCents: number; charityId: string; errorMessage: string | null } | null;
+  penalty: { status: string; amountCents: number; errorMessage: string | null } | null;
 };
 
 type Props = {
   email: string;
   card: { brand: string; last4: string } | null;
   consented: boolean;
+  /** The user agreed to an older version of the terms, so they are asked to agree again. */
+  termsUpdated: boolean;
   unpaidCents: number;
   mock: boolean;
   active: GoalView[];
@@ -37,7 +37,7 @@ type Props = {
 
 type Screen = "menu" | "goals" | "new" | "history" | "card" | "bye";
 
-export default function Dashboard({ email, card, consented, unpaidCents, mock, active, history, atStakeCents, chargedCents }: Props) {
+export default function Dashboard({ email, card, consented, termsUpdated, unpaidCents, mock, active, history, atStakeCents, chargedCents }: Props) {
   const router = useRouter();
   const [screen, setScreen] = useState<Screen>("menu");
   const [notice, setNotice] = useState("");
@@ -59,7 +59,7 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
     }
     if (!consented) {
       setScreen("card");
-      return say("Authorize charges before creating a goal.");
+      return say(termsUpdated ? "Our terms changed. Please read and agree again to create goals." : "Authorize charges before creating a goal.");
     }
     if (unpaidCents > 0) {
       setScreen("card");
@@ -114,7 +114,7 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
     return (
       <div key="bye" className="atm-content items-center justify-center text-center">
         <p className="t-title !text-[2em] !leading-[1.3]">Please take<br />your card</p>
-        <p className="t-sub">Thank you for using Casher</p>
+        <p className="t-sub">Thanks for banking with Casher. Go finish things.</p>
       </div>
     );
   }
@@ -132,11 +132,17 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
           </div>
           <div className="panel space-y-[0.3em]">
             <p className="leader"><span className="t-sub">At stake</span><span>{usd(atStakeCents)}</span></p>
-            <p className="leader"><span className="t-sub">Charged so far</span><span className={chargedCents ? "t-pink" : ""}>{usd(chargedCents)}</span></p>
+            <p className="leader"><span className="t-sub">Paid to Casher so far</span><span className={chargedCents ? "t-pink" : ""}>{usd(chargedCents)}</span></p>
             <p className="leader"><span className="t-sub">Card</span><span className={card ? "" : "t-pink"}>{cardLabel}</span></p>
           </div>
           {!card && <p className="t-pink">** NO CARD ON FILE. ADD A CARD TO CREATE GOALS. **</p>}
-          {card && !consented && <p className="t-pink">** CHARGES NOT AUTHORIZED. OPEN THE CARD SCREEN TO CREATE GOALS. **</p>}
+          {card && !consented && (
+            <p className="t-pink">
+              {termsUpdated
+                ? "** OUR TERMS CHANGED. OPEN THE CARD SCREEN TO READ THEM AND AGREE AGAIN. **"
+                : "** CHARGES NOT AUTHORIZED. OPEN THE CARD SCREEN TO CREATE GOALS. **"}
+            </p>
+          )}
           {unpaidCents > 0 && <p className="t-pink">** UNPAID PENALTY {usd(unpaidCents)}. SAVE A WORKING CARD TO PAY IT AND CREATE GOALS. **</p>}
           <div className="cols">
             <button className="key" onClick={newGoal}>1 &nbsp;New goal</button>
@@ -153,13 +159,13 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
       {screen === "goals" && (
         <>
           <h1 className="t-title">Active goals</h1>
-          {active.length === 0 && <p className="t-sub">No active goals.</p>}
+          {active.length === 0 && <p className="t-sub">No active goals. Suspiciously relaxed.</p>}
           {active.map((g) => (
             <div key={g.id} className="panel space-y-[0.5em]">
               <p className="text-[1.15em]">{g.title}</p>
               {g.description && <p className="t-sub !normal-case">{g.description}</p>}
               <p className="t-sub">
-                Due <LocalTime iso={g.deadline} /> | <span className="t-pink">{usd(g.penaltyCents)}</span> to {charityName(g.charityId)}
+                Due <LocalTime iso={g.deadline} /> | <span className="t-pink">{usd(g.penaltyCents)}</span> to Casher if missed
                 {g.recurrence !== "none" && (
                   <>
                     {` | repeats ${g.recurrence}, `}
@@ -182,14 +188,14 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
         <NewGoal
           cardLabel={cardLabel}
           onCancel={() => go("menu")}
-          onDone={() => { setScreen("goals"); say("Transaction complete. Goal created."); }}
+          onDone={() => { setScreen("goals"); say("Goal locked in. No pressure."); }}
         />
       )}
 
       {screen === "history" && (
         <>
           <h1 className="t-title">History</h1>
-          {history.length === 0 && <p className="t-sub">Nothing yet.</p>}
+          {history.length === 0 && <p className="t-sub">Nothing yet. A clean slate!</p>}
           {history.map((g) => (
             <div key={g.id} className="panel space-y-[0.25em]">
               <p className="leader">
@@ -199,7 +205,7 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
               <p className="t-sub"><LocalTime iso={g.deadline} /></p>
               {g.status === "missed" && g.penalty && (
                 <p className="t-sub !normal-case">
-                  {g.penalty.status === "succeeded" && `${usd(g.penalty.amountCents)} attributed to ${charityName(g.penalty.charityId)}`}
+                  {g.penalty.status === "succeeded" && `Casher pocketed ${usd(g.penalty.amountCents)}. Thanks!`}
                   {g.penalty.status === "failed" && `Charge failed: ${g.penalty.errorMessage}`}
                   {g.penalty.status === "no_payment_method" && "No card on file"}
                 </p>
@@ -213,9 +219,9 @@ export default function Dashboard({ email, card, consented, unpaidCents, mock, a
       {screen === "card" && (
         <>
           <h1 className="t-title">Card</h1>
-          <p className="t-sub !normal-case">Your card is charged only when a goal is missed.</p>
+          <p className="t-sub !normal-case">Your card is charged only when a goal is missed, and the penalty goes to Casher.</p>
           {unpaidCents > 0 && <p className="t-pink">** UNPAID PENALTY {usd(unpaidCents)}. SAVE A WORKING CARD TO PAY IT. **</p>}
-          <CardSetup card={card} consented={consented} onSaved={say} />
+          <CardSetup card={card} consented={consented} termsUpdated={termsUpdated} onSaved={say} />
           {status}
           {mock && <p className="t-sub t-pink !normal-case">Mock payments: this saves a pretend card. Nothing is ever charged.</p>}
           {footer}

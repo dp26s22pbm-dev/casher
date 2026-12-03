@@ -39,7 +39,6 @@ export async function POST(req: Request) {
       title: d.title,
       description: d.description,
       penaltyCents: Math.round(d.penaltyDollars * 100),
-      charityId: d.charityId,
       deadline: d.deadline,
       recurrence: d.recurrence,
       endsAt,

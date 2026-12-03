@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { goalSchema, MIN_PENALTY_DOLLARS } from "./goal-schema";
 
-const base = { title: "Run", charityId: "eff", deadline: "2099-01-01T00:00:00Z" };
+const base = { title: "Run", deadline: "2099-01-01T00:00:00Z" };
 
 test("penalty below the minimum is rejected with a readable message", () => {
   for (const bad of [1, 4, 4.99, 0, -5]) {

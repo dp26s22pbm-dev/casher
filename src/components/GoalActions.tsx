@@ -25,8 +25,8 @@ export default function GoalActions({ id, canRemove, onNotice }: { id: string; c
   return (
     <div className="space-y-[0.4em]">
       <div className="row wrap">
-        <button className="key center !w-auto" disabled={busy} onClick={() => call(`/api/goals/${id}/complete`, "POST", "Goal marked done. Nothing charged.")}>Mark done</button>
-        {canRemove && <button className="key center ghost !w-auto" disabled={busy} onClick={() => call(`/api/goals/${id}`, "DELETE", "Goal removed.")}>Remove</button>}
+        <button className="key center !w-auto" disabled={busy} onClick={() => call(`/api/goals/${id}/complete`, "POST", "Goal marked done. Nothing charged. Your wallet says thanks.")}>Mark done</button>
+        {canRemove && <button className="key center ghost !w-auto" disabled={busy} onClick={() => call(`/api/goals/${id}`, "DELETE", "Goal removed. We didn't see anything.")}>Remove</button>}
       </div>
       {error && <p className="t-pink" role="alert">** {error} **</p>}
     </div>
