@@ -335,6 +335,10 @@ select.input option { background: #06356e; color: var(--amber); }
     text-align: center;
     white-space: nowrap;
   }
+  /* Sign in form: the submit key sits right under the fields (not pinned to the bottom) and is two thirds of the
+     screen width, so "Create account" never runs past the screen edges. */
+  .auth-body { flex: 0 1 auto; }
+  .atm-content .foot .key.auth-submit { width: 66.667% !important; }
   .atm-mute-icon svg { width: auto; height: 1.35em; }
   @media (hover: hover) { .atm-mute-icon:hover { background: var(--amber); color: var(--ink); } }
   .atm-mute-icon[data-muted="true"] { color: rgba(255, 171, 99, 0.55); }
