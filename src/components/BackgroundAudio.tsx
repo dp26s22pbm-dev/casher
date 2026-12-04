@@ -56,8 +56,6 @@ export default function BackgroundAudio() {
   const [muted, setMuted] = useState(false);
   // True while the music element is actually playing (autoplay may be blocked until the first interaction).
   const [playing, setPlaying] = useState(false);
-  // TEMPORARY: on-screen audio diagnostics, to check whether the iPhone is really using the Web Audio gain. Remove once volume is settled.
-  const [debug, setDebug] = useState("audio: starting");
 
   useEffect(() => {
     try {
@@ -77,7 +75,6 @@ export default function BackgroundAudio() {
       const Ctor: typeof AudioContext | undefined =
         window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Ctor) {
-        setDebug("audio: NO Web Audio support, gain OFF, volume NOT applied");
         return;
       }
       try {
@@ -93,16 +90,10 @@ export default function BackgroundAudio() {
         applyGains(graphRef.current, mutedRef.current);
       } catch (e) {
         graphRef.current = null;
-        setDebug(`audio: Web Audio setup FAILED (${e instanceof Error ? e.message : "error"}), gain OFF, volume NOT applied`);
       }
     }
     const graph = graphRef.current;
     if (!graph) return;
-
-    const report = () =>
-      setDebug(`audio: gain ON (${isTouchDevice() ? "touch" : "desktop"}), target ${musicVolume()}, node ${graph.music.gain.value.toFixed(2)}, context ${graph.ctx.state}`);
-    graph.ctx.addEventListener("statechange", report);
-    report();
 
     // A context starts suspended until the visitor interacts.
     const events = ["click", "keydown", "touchstart"] as const;
@@ -115,7 +106,6 @@ export default function BackgroundAudio() {
 
     return () => {
       removeListeners();
-      graph.ctx.removeEventListener("statechange", report);
       closeTimerRef.current = setTimeout(() => {
         graph.ctx.close().catch(() => {});
         if (graphRef.current === graph) graphRef.current = null;
@@ -227,9 +217,6 @@ export default function BackgroundAudio() {
     <>
       <audio ref={ref} preload="metadata" />
       <audio ref={bellRef} preload="auto" />
-      <div className="atm-audio-debug" aria-hidden>
-        {debug}
-      </div>
       <div className="atm-radio-glow" data-on={playing && !muted} aria-hidden />
       <button
         type="button"
