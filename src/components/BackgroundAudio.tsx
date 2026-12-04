@@ -6,15 +6,25 @@ import { nextTrackIndex } from "@/lib/next-track";
 
 const MUTE_KEY = "casher:muted";
 
-/** Music volume (0 to 1). */
-const MUSIC_VOLUME = 0.1;
+/** Music volume (0 to 1). Phone and tablet speakers and headphones sound louder than a laptop at the same level, so touch devices get a lower one. */
+const MUSIC_VOLUME_DESKTOP = 0.3;
+const MUSIC_VOLUME_TOUCH = 0.1;
+
+/** True on phones and tablets (the primary input is a finger), false on a mouse-and-keyboard computer. */
+function isTouchDevice() {
+  return typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+}
+
+function musicVolume() {
+  return isTouchDevice() ? MUSIC_VOLUME_TOUCH : MUSIC_VOLUME_DESKTOP;
+}
 
 /** The Web Audio nodes the audio element is routed through, so volume works on iPhones (they ignore audio.volume). */
 type Graph = { ctx: AudioContext; music: GainNode };
 
 function applyGains(graph: Graph | null, muted: boolean) {
   if (!graph) return;
-  graph.music.gain.value = muted ? 0 : MUSIC_VOLUME;
+  graph.music.gain.value = muted ? 0 : musicVolume();
 }
 
 /** The two boombox speakers in the 1493x2000 photo: centre x, centre y, radius (photo pixels). */
@@ -79,7 +89,7 @@ export default function BackgroundAudio() {
     if (!graph) return;
 
     const report = () =>
-      setDebug(`audio: gain ON, target ${MUSIC_VOLUME}, node ${graph.music.gain.value.toFixed(2)}, context ${graph.ctx.state}`);
+      setDebug(`audio: gain ON (${isTouchDevice() ? "touch" : "desktop"}), target ${musicVolume()}, node ${graph.music.gain.value.toFixed(2)}, context ${graph.ctx.state}`);
     graph.ctx.addEventListener("statechange", report);
     report();
 
@@ -123,7 +133,7 @@ export default function BackgroundAudio() {
 
     if (TRACKS.length === 0) return;
 
-    if (!graphRef.current) audio.volume = MUSIC_VOLUME;
+    if (!graphRef.current) audio.volume = musicVolume();
 
     let index = Math.floor(Math.random() * TRACKS.length);
     let failures = 0;
