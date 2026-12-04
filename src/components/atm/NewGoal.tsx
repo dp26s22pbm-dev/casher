@@ -247,7 +247,7 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
       <p className="msg t-pink" role="alert">{error && `** ${error} **`}</p>
 
       <div className="foot">
-        <button type="button" className="key ghost" onClick={step === 0 ? onCancel : () => { setError(""); setStep(step - 1); }} disabled={busy}>
+        <button type="button" className="key ghost center !w-auto min-w-[9em]" onClick={step === 0 ? onCancel : () => { setError(""); setStep(step - 1); }} disabled={busy}>
           {step === 0 ? "Cancel" : "Back"}
         </button>
         {step < 3 ? (
