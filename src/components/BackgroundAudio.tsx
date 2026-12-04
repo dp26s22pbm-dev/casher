@@ -7,7 +7,7 @@ import { nextTrackIndex } from "@/lib/next-track";
 const MUTE_KEY = "casher:muted";
 
 /** Music volume (0 to 1). Phone and tablet speakers and headphones sound louder than a laptop at the same level, so touch devices get a lower one. */
-const MUSIC_VOLUME_DESKTOP = 0.18;
+const MUSIC_VOLUME_DESKTOP = 0.3;
 const MUSIC_VOLUME_TOUCH = 0.1;
 
 /** True on phones and tablets (the primary input is a finger), false on a mouse-and-keyboard computer. */
