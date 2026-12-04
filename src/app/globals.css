@@ -365,15 +365,3 @@ select.input option { background: #06356e; color: var(--amber); }
 }
 
 /* TEMPORARY audio diagnostics readout (see BackgroundAudio). Remove with it. */
-.atm-audio-debug {
-  position: fixed;
-  left: 4px;
-  bottom: 4px;
-  z-index: 9999;
-  max-width: 95vw;
-  padding: 2px 6px;
-  font: 11px/1.3 monospace;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.75);
-  pointer-events: none;
-}
