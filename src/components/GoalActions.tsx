@@ -10,6 +10,7 @@ export default function GoalActions({ id, removeMs, canStop, onNotice }: { id: s
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [confirmingStop, setConfirmingStop] = useState(false);
   // Time left in the "Changed your mind?" window. Null until mounted, so the server render and the first
   // client render match. It counts down from the server's figure, not from the phone's clock.
   const [left, setLeft] = useState<number | null>(null);
@@ -47,8 +48,18 @@ export default function GoalActions({ id, removeMs, canStop, onNotice }: { id: s
     <div className="space-y-[0.6em]">
       <div className="row" style={{ alignItems: "stretch" }}>
         <button className="key center grow whitespace-nowrap" disabled={busy} onClick={() => call(`/api/goals/${id}/complete`, "POST", "Goal marked done. Nothing charged. Your wallet says thanks.")}>Mark done</button>
-        {canStop && <button className="key center ghost grow whitespace-nowrap" disabled={busy} onClick={() => { if (window.confirm("Stop repeating this goal? This deadline still counts, and its penalty applies if you miss it. No new deadlines are created after it.")) void call(`/api/goals/${id}/stop`, "POST", "Repeating stopped. This deadline still counts."); }}>Stop repeating</button>}
+        {canStop && <button className="key center ghost grow whitespace-nowrap" disabled={busy} onClick={() => { setConfirming(false); setConfirmingStop(true); }}>Stop repeating</button>}
       </div>
+      {canStop && confirmingStop && (
+        <div className="panel space-y-[0.5em]" style={{ borderStyle: "dashed", borderColor: "var(--pink)" }}>
+          <p className="t-pink uppercase tracking-[0.06em] text-[0.9em]">Stop repeating?</p>
+          <p className="t-sub">This deadline still counts, and the penalty applies if you miss it. No new deadlines are created after it.</p>
+          <div className="row" style={{ alignItems: "stretch" }}>
+            <button className="key center grow whitespace-nowrap" disabled={busy} onClick={() => { setConfirmingStop(false); void call(`/api/goals/${id}/stop`, "POST", "Repeating stopped. This deadline still counts."); }}>Yes, stop</button>
+            <button className="key center ghost grow whitespace-nowrap" disabled={busy} onClick={() => setConfirmingStop(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
       {open && (
         <div className="panel space-y-[0.5em]" style={{ borderStyle: "dashed", borderColor: urgent ? "var(--pink)" : "var(--cyan)" }}>
           {!confirming ? (
@@ -57,7 +68,7 @@ export default function GoalActions({ id, removeMs, canStop, onNotice }: { id: s
               <p className="t-sub">
                 You have <span className={tone} style={{ fontSize: "1.5em", letterSpacing: "0.12em" }} role="timer" aria-label={`${formatClock(left)} left to delete this goal`}>{formatClock(left)}</span> left to delete this goal.
               </p>
-              <button className="key center ghost" disabled={busy} onClick={() => setConfirming(true)}>Delete goal</button>
+              <button className="key center ghost" disabled={busy} onClick={() => { setConfirmingStop(false); setConfirming(true); }}>Delete goal</button>
             </>
           ) : (
             <>
