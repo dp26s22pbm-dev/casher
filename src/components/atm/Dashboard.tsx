@@ -17,7 +17,8 @@ export type GoalView = {
   recurrence: string;
   endsAt: string | null;
   status: string;
-  canRemove: boolean;
+  /** Milliseconds left in the delete window when the page was built; 0 once it has closed. */
+  removeMs: number;
   penalty: { status: string; amountCents: number; errorMessage: string | null } | null;
 };
 
@@ -173,7 +174,7 @@ export default function Dashboard({ email, card, consented, termsUpdated, unpaid
                   </>
                 )}
               </p>
-              <GoalActions id={g.id} canRemove={g.canRemove} canStop={g.recurrence !== "none" && !(g.endsAt && new Date(g.endsAt) <= new Date(g.deadline))} onNotice={say} />
+              <GoalActions id={g.id} removeMs={g.removeMs} canStop={g.recurrence !== "none" && !(g.endsAt && new Date(g.endsAt) <= new Date(g.deadline))} onNotice={say} />
             </div>
           ))}
           {status}
