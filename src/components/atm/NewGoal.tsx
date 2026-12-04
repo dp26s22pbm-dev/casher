@@ -210,7 +210,7 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
           <div className="panel space-y-[0.35em]">
             <p className="t-title !text-[1.05em]">Where does a missed penalty go?</p>
             <p className="t-sub !normal-case">
-              Straight into Casher&apos;s pocket. We keep it. Finish your goal and your money never leaves your wallet.
+              Casher keeps it. Finish your goal and your card is never charged.
             </p>
           </div>
         </div>
