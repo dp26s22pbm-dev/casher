@@ -1,6 +1,6 @@
 # Casher
 
-Set a goal, a deadline and a penalty amount. Mark the goal done before the deadline and nothing happens. Miss it and your saved card is charged, and Casher keeps the penalty. It is not a donation and none of it goes to charity.
+Set a goal, a deadline and a penalty amount. Mark the goal done before the deadline and nothing happens. Miss it and your saved card is charged, and Casher keeps the penalty.
 
 Runs on Cloudflare Workers (Next.js through OpenNext) with a D1 database. A cron trigger checks for missed goals every 5 minutes.
 
@@ -86,7 +86,7 @@ Edit `prisma/schema.prisma`, then add a new SQL file to `migrations/` (for examp
 
 ## Where the money goes
 
-Penalties are Casher's revenue. Stripe pays the charges out to **your** Stripe account and nothing is passed on to a charity or anyone else. The app says so on the welcome screen, when a goal is created, on the Card screen and in the authorization wording in `src/lib/consent.ts`. Keep those in step with how you actually treat the money.
+Penalties are Casher's revenue. Stripe pays the charges out to **your** Stripe account. The app says so on the welcome screen, when a goal is created, on the Card screen and in the authorization wording in `src/lib/consent.ts`. Keep those in step with how you actually treat the money.
 
 Penalties used to be attributed to a charity the user picked. The `charityId` columns on `Goal` and `Penalty` remain so those past records stay intact. They are no longer read or shown, and new rows get the default `casher`. Dropping them is a separate, irreversible change to production data.
 

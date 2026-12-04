@@ -210,7 +210,7 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
           <div className="panel space-y-[0.35em]">
             <p className="t-title !text-[1.05em]">Where does a missed penalty go?</p>
             <p className="t-sub !normal-case">
-              Straight into Casher&apos;s pocket. We keep it. It&apos;s not a donation and none of it goes to charity. Finish your goal and your money never leaves your wallet.
+              Straight into Casher&apos;s pocket. We keep it. Finish your goal and your money never leaves your wallet.
             </p>
           </div>
         </div>
@@ -239,7 +239,7 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
             {recurrence === "none"
               ? `Finish in time and nothing is charged. Miss the deadline and ${usd(Math.round(dollars * 100))} is charged to your card and Casher keeps it.`
               : `Finish in time and nothing is charged. Each time you miss a deadline, ${usd(Math.round(dollars * 100))} is charged to your card and Casher keeps it. ${endsAt ? `After ${formatDay(endDate)} no new deadlines are created.` : "Deadlines continue until you stop them."}`}{" "}
-            It is not a donation and none of it goes to charity. A goal can only be removed within 10 minutes of creating it.
+            A goal can only be removed within 10 minutes of creating it.
           </p>
         </div>
       )}

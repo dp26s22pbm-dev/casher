@@ -40,7 +40,7 @@ export default function Welcome({ signedIn = false }: { signedIn?: boolean }) {
         <span className="t-cyan block !tracking-[0.2em]">CASHER</span>
         <span className="block">1. Set a goal, a deadline and a penalty.</span>
         <span className="block">2. Finish in time and nothing happens. High fives all around.</span>
-        <span className="block">3. Miss it and Casher keeps your penalty. Yes, really. It does not go to charity.</span>
+        <span className="block">3. Miss it and Casher keeps your penalty. Yes, really.</span>
       </span>
     </button>
   );
