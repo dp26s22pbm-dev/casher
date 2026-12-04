@@ -11,7 +11,7 @@
   --paper: #bfe3ff;
 }
 
-html, body { height: 100%; overflow: hidden; overflow: clip; background: #0b0a14; }
+html, body { height: 100%; overflow: hidden; overflow: clip; overscroll-behavior: none; touch-action: pan-y; background: #0b0a14; }
 body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; color: var(--amber); -webkit-font-smoothing: antialiased; }
 
 /* ------------------------------------------------------------------ */
@@ -132,7 +132,11 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
   flex-direction: column;
   gap: 0.9em;
   padding: clamp(14px, 3.2cqw, 40px);
+  overflow-x: hidden;
+  overflow-x: clip;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   scrollbar-width: thin;
   scrollbar-color: var(--amber-soft) transparent;
   animation: atm-in 0.22s ease-out;
@@ -223,7 +227,7 @@ select.input option { background: #06356e; color: var(--amber); }
 .cols-2 .key { padding-left: 0.4em; padding-right: 0.4em; }
 /* Sign in form: the fields scroll in their own area when the glass is short, while the footer (Enter) stays put below it. */
 .atm-content.auth-form { overflow: hidden; }
-.auth-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 0.9em; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--amber-soft) transparent; padding: 2px; margin: -2px; }
+.auth-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 0.9em; overflow-x: hidden; overflow-x: clip; overflow-y: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--amber-soft) transparent; padding: 2px; margin: -2px; }
 .auth-form .foot { margin-top: 0; }
 .row { display: flex; gap: 0.7em; align-items: center; }
 .row.wrap { flex-wrap: wrap; }
