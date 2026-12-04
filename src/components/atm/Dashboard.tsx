@@ -173,7 +173,7 @@ export default function Dashboard({ email, card, consented, termsUpdated, unpaid
                   </>
                 )}
               </p>
-              <GoalActions id={g.id} canRemove={g.canRemove} onNotice={say} />
+              <GoalActions id={g.id} canRemove={g.canRemove} canStop={g.recurrence !== "none" && !(g.endsAt && new Date(g.endsAt) <= new Date(g.deadline))} onNotice={say} />
             </div>
           ))}
           {status}

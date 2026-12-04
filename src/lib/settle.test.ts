@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { MockProvider, type PaymentProvider } from "./payments";
-import { settleOverdueGoals, completeGoal, nextDeadline } from "./settle";
+import { settleOverdueGoals, completeGoal, nextDeadline, stopRepeating } from "./settle";
 
 const db = new PrismaClient({ datasources: { db: { url: "file:./test.db" } } });
 const past = (h: number) => new Date(Date.now() - h * 3600_000);
@@ -92,4 +92,33 @@ test("completing the last occurrence does not spawn another", async () => {
   });
   assert.deepEqual(await completeGoal(db, u.id, g.id), { ok: true });
   assert.equal(await db.goal.count({ where: { userId: u.id, status: "active" } }), 0);
+});
+
+test("stopping a repeating goal keeps the current deadline and ends the series", async () => {
+  const u = await mkUser(true);
+  const g = await mkGoal(u.id, future(5), "daily");
+  assert.deepEqual(await stopRepeating(db, u.id, g.id), { ok: true });
+  assert.equal((await stopRepeating(db, u.id, g.id)).ok, false); // already stopped
+  assert.deepEqual(await completeGoal(db, u.id, g.id), { ok: true });
+  assert.equal(await db.goal.count({ where: { userId: u.id, status: "active" } }), 0);
+});
+
+test("a stopped goal is still charged if its last deadline is missed, and doesn't repeat", async () => {
+  const u = await mkUser(true);
+  const g = await mkGoal(u.id, future(1), "daily");
+  assert.deepEqual(await stopRepeating(db, u.id, g.id), { ok: true });
+  await settleOverdueGoals(db, new MockProvider(), future(2));
+  assert.equal((await db.penalty.findUniqueOrThrow({ where: { goalId: g.id } })).status, "succeeded");
+  assert.equal(await db.goal.count({ where: { userId: u.id, status: "active" } }), 0);
+});
+
+test("cannot stop a one-off goal, someone else's goal, or an overdue goal", async () => {
+  const u = await mkUser(true);
+  const other = await mkUser(true);
+  const once = await mkGoal(u.id, future(5));
+  assert.equal((await stopRepeating(db, u.id, once.id)).ok, false);
+  const rep = await mkGoal(u.id, future(5), "weekly");
+  assert.equal((await stopRepeating(db, other.id, rep.id)).ok, false);
+  const late = await mkGoal(u.id, past(1), "daily");
+  assert.equal((await stopRepeating(db, u.id, late.id)).ok, false);
 });

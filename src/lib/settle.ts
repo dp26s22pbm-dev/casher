@@ -122,6 +122,27 @@ export async function completeGoal(db: PrismaClient, userId: string, goalId: str
   return { ok: true as const };
 }
 
+/**
+ * Stops a repeating goal from repeating. The occurrence that is currently due stays due, and
+ * its penalty still applies if it is missed, so stopping can't be used to dodge a charge. What
+ * changes is that no further occurrence is created once it is completed or missed.
+ * Works by making the current deadline the series' last one (`endsAt`).
+ */
+export async function stopRepeating(db: PrismaClient, userId: string, goalId: string, now = new Date()) {
+  const goal = await db.goal.findFirst({ where: { id: goalId, userId } });
+  if (!goal) return { ok: false as const, error: "Goal not found" };
+  if (goal.recurrence === "none") return { ok: false as const, error: "This goal doesn't repeat" };
+  if (goal.status !== "active" || goal.deadline <= now) return { ok: false as const, error: "Goal is already settled" };
+  if (goal.endsAt && goal.endsAt <= goal.deadline) return { ok: false as const, error: "This goal is already set to stop after this deadline" };
+
+  const claimed = await db.goal.updateMany({
+    where: { id: goal.id, status: "active", deadline: { gt: now } },
+    data: { endsAt: goal.deadline },
+  });
+  if (claimed.count === 0) return { ok: false as const, error: "Goal is already settled" };
+  return { ok: true as const };
+}
+
 /** Penalty statuses that mean the user still owes the money. */
 export const UNPAID_STATUSES = ["failed", "no_payment_method"];
 
