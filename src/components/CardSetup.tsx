@@ -260,7 +260,7 @@ export default function CardSetup({
         <>
           <p className="t-pink">
             {termsUpdated
-              ? "** OUR TERMS CHANGED: MISSED-GOAL PENALTIES NOW GO TO CASHER, NOT TO CHARITY. READ BELOW AND AGREE AGAIN TO CREATE GOALS. **"
+              ? "** OUR TERMS CHANGED: MISSED-GOAL PENALTIES NOW GO TO CASHER. READ BELOW AND AGREE AGAIN TO CREATE GOALS. **"
               : "** AUTHORIZE CHARGES TO CREATE GOALS. **"}
           </p>
           <ConsentBox title="Charge authorization" agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
