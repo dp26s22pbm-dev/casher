@@ -205,7 +205,7 @@ export default function Dashboard({ email, card, consented, termsUpdated, unpaid
               <p className="t-sub"><LocalTime iso={g.deadline} /></p>
               {g.status === "missed" && g.penalty && (
                 <p className="t-sub !normal-case">
-                  {g.penalty.status === "succeeded" && `Casher pocketed ${usd(g.penalty.amountCents)}. Thanks!`}
+                  {g.penalty.status === "succeeded" && `Casher collected ${usd(g.penalty.amountCents)}. Thanks!`}
                   {g.penalty.status === "failed" && `Charge failed: ${g.penalty.errorMessage}`}
                   {g.penalty.status === "no_payment_method" && "No card on file"}
                 </p>
