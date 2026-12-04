@@ -31,16 +31,23 @@ export default function Welcome({ signedIn = false }: { signedIn?: boolean }) {
       onClick={start}
       autoFocus
       aria-label="Touch to start"
-      className="atm-content cursor-pointer items-center justify-center text-center !gap-[1.6em] outline-none"
+      className="atm-content cursor-pointer items-center justify-center text-center outline-none"
+      style={{ gap: "6cqw", textShadow: "none" }}
     >
-      <span className="t-title !text-[2.1em] !leading-[1.25] !tracking-[0.14em]">
-        Insert card or<br />touch to start<span className="blink">_</span>
+      <span className="absolute left-0 right-0 text-center" style={{ top: "5cqw", fontSize: "3.3cqw", letterSpacing: "0.3em", color: "#ffab63" }}>
+        WELCOME
       </span>
-      <span className="t-sub max-w-[34em] space-y-[0.35em] !normal-case">
-        <span className="t-cyan block !tracking-[0.2em]">CASHER</span>
-        <span className="block">1. Set a goal, a deadline and a penalty.</span>
-        <span className="block">2. Finish in time and nothing happens. High fives all around.</span>
-        <span className="block">3. Miss it and Casher keeps your penalty. Yes, really.</span>
+      <span
+        className="block leading-none"
+        style={{ fontSize: "20cqw", letterSpacing: "0.025em", color: "#1fe0c8", textShadow: "0 0 0.22em rgba(31,224,200,0.7), 0 0 0.03em #1fe0c8" }}
+      >
+        CASHER
+      </span>
+      <span className="block" style={{ fontSize: "5.5cqw", lineHeight: 1.45, color: "#ff74e4", textShadow: "0 0 0.4em rgba(255,116,228,0.5)" }}>
+        complete your goals<br />save your cash
+      </span>
+      <span className="absolute left-0 right-0 text-center" style={{ bottom: "7cqw", fontSize: "3.8cqw", letterSpacing: "0.2em", color: "#ffab63" }}>
+        TOUCH TO BEGIN<span className="blink">&#9646;</span>
       </span>
     </button>
   );
