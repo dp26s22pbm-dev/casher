@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AUDIO_TRACKS as TRACKS } from "@/lib/audio-tracks";
+import { AUDIO_TRACKS as TRACKS, DOORBELL_SOUND } from "@/lib/audio-tracks";
 import { nextTrackIndex } from "@/lib/next-track";
 
 const MUTE_KEY = "casher:muted";
@@ -9,6 +9,12 @@ const MUTE_KEY = "casher:muted";
 /** Music volume (0 to 1). Phone and tablet speakers and headphones sound louder than a laptop at the same level, so touch devices get a lower one. */
 const MUSIC_VOLUME_DESKTOP = 0.3;
 const MUSIC_VOLUME_TOUCH = 0.1;
+
+/** The doorbell rings at random, between these many milliseconds after the last ring (or after load). */
+const DOORBELL_MIN_MS = 20_000;
+const DOORBELL_MAX_MS = 70_000;
+/** Doorbell volume relative to the music volume. */
+const DOORBELL_BOOST = 1.5;
 
 /** True on phones and tablets (the primary input is a finger), false on a mouse-and-keyboard computer. */
 function isTouchDevice() {
@@ -20,11 +26,12 @@ function musicVolume() {
 }
 
 /** The Web Audio nodes the audio element is routed through, so volume works on iPhones (they ignore audio.volume). */
-type Graph = { ctx: AudioContext; music: GainNode };
+type Graph = { ctx: AudioContext; music: GainNode; bell: GainNode };
 
 function applyGains(graph: Graph | null, muted: boolean) {
   if (!graph) return;
   graph.music.gain.value = muted ? 0 : musicVolume();
+  graph.bell.gain.value = muted ? 0 : Math.min(1, musicVolume() * DOORBELL_BOOST);
 }
 
 /** The two boombox speakers in the 1493x2000 photo: centre x, centre y, radius (photo pixels). */
@@ -42,6 +49,7 @@ const SPEAKERS = [
  */
 export default function BackgroundAudio() {
   const ref = useRef<HTMLAudioElement>(null);
+  const bellRef = useRef<HTMLAudioElement>(null);
   const graphRef = useRef<Graph | null>(null);
   const mutedRef = useRef(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -60,7 +68,8 @@ export default function BackgroundAudio() {
   // Route the element through a gain node. Safari on iPhone ignores audio.volume, but it honours Web Audio gain.
   useEffect(() => {
     const music = ref.current;
-    if (!music) return;
+    const bell = bellRef.current;
+    if (!music || !bell) return;
 
     // React may re-run this effect right after cleaning up (Strict Mode); an element can only be wrapped once.
     clearTimeout(closeTimerRef.current);
@@ -77,8 +86,10 @@ export default function BackgroundAudio() {
         if (session) session.type = "playback";
         const ctx = new Ctor();
         const musicGain = ctx.createGain();
+        const bellGain = ctx.createGain();
         ctx.createMediaElementSource(music).connect(musicGain).connect(ctx.destination);
-        graphRef.current = { ctx, music: musicGain };
+        ctx.createMediaElementSource(bell).connect(bellGain).connect(ctx.destination);
+        graphRef.current = { ctx, music: musicGain, bell: bellGain };
         applyGains(graphRef.current, mutedRef.current);
       } catch (e) {
         graphRef.current = null;
@@ -116,6 +127,7 @@ export default function BackgroundAudio() {
     mutedRef.current = muted;
     applyGains(graphRef.current, muted);
     if (ref.current) ref.current.muted = muted;
+    if (bellRef.current) bellRef.current.muted = muted;
     try {
       localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
     } catch {}
@@ -173,6 +185,30 @@ export default function BackgroundAudio() {
     };
   }, []);
 
+  // Ring the doorbell at random intervals while the music is playing and not muted.
+  useEffect(() => {
+    const bell = bellRef.current;
+    if (!bell) return;
+    bell.src = DOORBELL_SOUND;
+    if (!graphRef.current) bell.volume = Math.min(1, musicVolume() * DOORBELL_BOOST);
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(() => {
+        const music = ref.current;
+        if (music && !music.paused && !mutedRef.current) {
+          bell.currentTime = 0;
+          bell.play().catch(() => {});
+        }
+        schedule();
+      }, DOORBELL_MIN_MS + Math.random() * (DOORBELL_MAX_MS - DOORBELL_MIN_MS));
+    };
+    schedule();
+    return () => {
+      clearTimeout(timer);
+      bell.pause();
+    };
+  }, []);
+
   function toggle() {
     const audio = ref.current;
     // If the browser blocked autoplay, the first press should start the sound rather than mute it.
@@ -190,6 +226,7 @@ export default function BackgroundAudio() {
   return (
     <>
       <audio ref={ref} preload="metadata" />
+      <audio ref={bellRef} preload="auto" />
       <div className="atm-audio-debug" aria-hidden>
         {debug}
       </div>

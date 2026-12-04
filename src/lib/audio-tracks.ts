@@ -6,3 +6,4 @@ export const AUDIO_TRACKS: string[] = [
   "/audio/I%20Just%20Died%20In%20Your%20Arms%20Tonight%20-%20Cutting%20Crew_radio.mp3",
   "/audio/Michael%20Jackson%20-%20Wanna%20Be%20Startin'%20Somethin'_radio.mp3"
 ];
+export const DOORBELL_SOUND = "/audio/door%20bell%20open%20close.mp3";
