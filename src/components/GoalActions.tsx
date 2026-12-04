@@ -1,11 +1,32 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatClock } from "@/lib/format";
 
-export default function GoalActions({ id, canRemove, canStop, onNotice }: { id: string; canRemove: boolean; canStop: boolean; onNotice: (text: string) => void }) {
+const URGENT_MS = 60_000;
+
+export default function GoalActions({ id, removeMs, canStop, onNotice }: { id: string; removeMs: number; canStop: boolean; onNotice: (text: string) => void }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  // Time left in the "Changed your mind?" window. Null until mounted, so the server render and the first
+  // client render match. It counts down from the server's figure, not from the phone's clock.
+  const [left, setLeft] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (removeMs <= 0) { setLeft(0); return; }
+    const end = Date.now() + removeMs;
+    const tick = () => setLeft(Math.max(0, end - Date.now()));
+    tick();
+    const t = setInterval(tick, 250);
+    return () => clearInterval(t);
+  }, [removeMs]);
+
+  const open = left !== null && left > 0;
+  useEffect(() => { if (!open) setConfirming(false); }, [open]);
+  const urgent = open && left < URGENT_MS;
+  const tone = urgent ? "t-pink" : "t-cyan";
 
   async function call(url: string, method: string, done: string) {
     setBusy(true);
@@ -23,12 +44,33 @@ export default function GoalActions({ id, canRemove, canStop, onNotice }: { id: 
   }
 
   return (
-    <div className="space-y-[0.4em]">
-      <div className="row wrap">
-        <button className="key center !w-auto" disabled={busy} onClick={() => call(`/api/goals/${id}/complete`, "POST", "Goal marked done. Nothing charged. Your wallet says thanks.")}>Mark done</button>
-        {canStop && <button className="key center ghost !w-auto" disabled={busy} onClick={() => { if (window.confirm("Stop repeating this goal? This deadline still counts, and its penalty applies if you miss it. No new deadlines are created after it.")) void call(`/api/goals/${id}/stop`, "POST", "Repeating stopped. This deadline still counts."); }}>Stop repeating</button>}
-        {canRemove && <button className="key center ghost !w-auto" disabled={busy} onClick={() => call(`/api/goals/${id}`, "DELETE", "Goal removed. We didn't see anything.")}>Remove</button>}
+    <div className="space-y-[0.6em]">
+      <div className="row" style={{ alignItems: "stretch" }}>
+        <button className="key center grow whitespace-nowrap" disabled={busy} onClick={() => call(`/api/goals/${id}/complete`, "POST", "Goal marked done. Nothing charged. Your wallet says thanks.")}>Mark done</button>
+        {canStop && <button className="key center ghost grow whitespace-nowrap" disabled={busy} onClick={() => { if (window.confirm("Stop repeating this goal? This deadline still counts, and its penalty applies if you miss it. No new deadlines are created after it.")) void call(`/api/goals/${id}/stop`, "POST", "Repeating stopped. This deadline still counts."); }}>Stop repeating</button>}
       </div>
+      {open && (
+        <div className="panel space-y-[0.5em]" style={{ borderStyle: "dashed", borderColor: urgent ? "var(--pink)" : "var(--cyan)" }}>
+          {!confirming ? (
+            <>
+              <p className={`${tone} uppercase tracking-[0.06em] text-[0.9em]`}>{urgent ? "Last chance to change your mind" : "Changed your mind?"}</p>
+              <p className="t-sub">
+                You have <span className={tone} style={{ fontSize: "1.5em", letterSpacing: "0.12em" }} role="timer" aria-label={`${formatClock(left)} left to delete this goal`}>{formatClock(left)}</span> left to delete this goal.
+              </p>
+              <button className="key center ghost" disabled={busy} onClick={() => setConfirming(true)}>Delete goal</button>
+            </>
+          ) : (
+            <>
+              <p className="t-pink uppercase tracking-[0.06em] text-[0.9em]">Delete this goal?</p>
+              <p className="t-sub">It is gone for good. Nothing is charged and nothing is kept. {formatClock(left)} left to decide.</p>
+              <div className="row" style={{ alignItems: "stretch" }}>
+                <button className="key center grow whitespace-nowrap" disabled={busy} onClick={() => call(`/api/goals/${id}`, "DELETE", "Goal deleted. We didn't see anything.")}>Yes, delete</button>
+                <button className="key center ghost grow whitespace-nowrap" disabled={busy} onClick={() => setConfirming(false)}>Keep it</button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
       {error && <p className="t-pink" role="alert">** {error} **</p>}
     </div>
   );

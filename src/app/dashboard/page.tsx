@@ -4,11 +4,10 @@ import { getUser } from "@/lib/auth";
 import { getPaymentProvider } from "@/lib/payments";
 import { settleOverdueGoals, UNPAID_STATUSES } from "@/lib/settle";
 import { hasCurrentConsent } from "@/lib/consent";
+import { GOAL_GRACE_MS } from "@/lib/limits";
 import Dashboard, { type GoalView } from "@/components/atm/Dashboard";
 
 export const dynamic = "force-dynamic";
-
-const GRACE_MS = 10 * 60 * 1000;
 
 export default async function DashboardPage() {
   const db = await getDb();
@@ -31,7 +30,8 @@ export default async function DashboardPage() {
     recurrence: g.recurrence,
     endsAt: g.endsAt?.toISOString() ?? null,
     status: g.status,
-    canRemove: Date.now() - g.createdAt.getTime() <= GRACE_MS,
+    // Time left to delete, measured on the server clock so a wrong phone clock or a refresh can't change it.
+    removeMs: g.status === "active" ? Math.max(0, g.createdAt.getTime() + GOAL_GRACE_MS - Date.now()) : 0,
     penalty: g.penalty
       ? { status: g.penalty.status, amountCents: g.penalty.amountCents, errorMessage: g.penalty.errorMessage }
       : null,
