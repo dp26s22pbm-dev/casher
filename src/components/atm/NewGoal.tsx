@@ -238,7 +238,7 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
           <p className="t-sub !normal-case">
             {recurrence === "none"
               ? `Finish in time and nothing is charged. Miss the deadline and ${usd(Math.round(dollars * 100))} is charged to your card and Casher keeps it.`
-              : `Finish in time and nothing is charged. Each time you miss a deadline, ${usd(Math.round(dollars * 100))} is charged to your card and Casher keeps it. ${endsAt ? `After ${formatDay(endDate)} no new deadlines are created.` : "Deadlines continue until you stop them."}`}{" "}
+              : `Finish in time and nothing is charged. Each time you miss a deadline, ${usd(Math.round(dollars * 100))} is charged to your card and Casher keeps it. ${endsAt ? `After ${formatDay(endDate)} no new deadlines are created.` : "Deadlines continue until you stop repeating the goal from Active goals. The deadline already open when you stop still counts."}`}{" "}
             A goal can only be removed within 10 minutes of creating it.
           </p>
         </div>
