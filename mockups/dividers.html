@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Divider mockups</title>
+<style>
+@font-face{font-family:atm;src:url(../src/app/fonts/ShareTechMono.ttf)}
+:root{--amber:#ffab63;--amber-soft:rgba(255,171,99,.55);--cyan:#5cf3ff;--pink:#ff74e4;--paper:#bfe3ff}
+body{margin:0;padding:20px;background:#0b0a14;font-family:atm,monospace;color:var(--amber);display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+.card{background:linear-gradient(#0d3d82,#06356e);padding:14px;border:2px solid var(--amber-soft)}
+.label{font-size:13px;color:#fff;margin-bottom:8px;letter-spacing:.05em}
+.t{font-size:16px;margin-bottom:6px}
+.sub{color:var(--paper);text-transform:uppercase;letter-spacing:.06em;font-size:13.6px;line-height:1.6}
+.pink{color:var(--pink);text-shadow:0 0 6px rgba(255,116,228,.5)}
+.d{color:var(--amber);margin:0 .35em}
+.dot{display:inline-block;width:.35em;height:.35em;background:var(--amber);margin:0 .6em;vertical-align:middle;transform:translateY(-.05em)}
+.dia{display:inline-block;width:.38em;height:.38em;background:var(--amber);transform:rotate(45deg) translateY(-.02em);margin:0 .7em;vertical-align:middle}
+.bar{display:inline-block;width:1px;height:.9em;background:var(--amber-soft);margin:0 .6em;vertical-align:-.1em}
+.line{display:block;margin-top:.35em}
+.stack span.row{display:block}
+.stack .pre{color:var(--amber);margin-right:.6em}
+.chip{display:inline-block;border:1px solid var(--amber-soft);padding:0 .5em;margin:.15em .3em .15em 0;font-size:.95em}
+.rule{border-top:1px dashed var(--amber-soft);margin:.45em 0}
+</style></head><body>
+
+<div class="card"><div class="label">A · Diamond (◆)</div><div class="t">Exercise</div><p class="sub" style="margin:0">Due Dec 4, 2026 at 11:55 PM<span class="dia"></span><span class="pink">$5.00</span> to Casher if missed<span class="dia"></span>repeats daily, no end date</p></div>
+
+<div class="card"><div class="label">B · Square bullet (■)</div><div class="t">Exercise</div><p class="sub" style="margin:0">Due Dec 4, 2026 at 11:55 PM<span class="dot"></span><span class="pink">$5.00</span> to Casher if missed<span class="dot"></span>repeats daily, no end date</p></div>
+
+<div class="card"><div class="label">C · Slashes (//)</div><div class="t">Exercise</div><p class="sub" style="margin:0">Due Dec 4, 2026 at 11:55 PM <span class="d">//</span> <span class="pink">$5.00</span> to Casher if missed <span class="d">//</span> repeats daily, no end date</p></div>
+
+<div class="card"><div class="label">D · Arrows (&gt;&gt;)</div><div class="t">Exercise</div><p class="sub" style="margin:0">Due Dec 4, 2026 at 11:55 PM <span class="d">&gt;&gt;</span> <span class="pink">$5.00</span> to Casher if missed <span class="d">&gt;&gt;</span> repeats daily, no end date</p></div>
+
+<div class="card"><div class="label">E · Separate lines, no divider</div><div class="t">Exercise</div><p class="sub" style="margin:0">Due Dec 4, 2026 at 11:55 PM<br><span class="pink">$5.00</span> to Casher if missed<br>Repeats daily, no end date</p></div>
+
+<div class="card"><div class="label">F · Labeled lines with leader-style prefix</div><div class="t">Exercise</div><p class="sub stack" style="margin:0"><span class="row"><span class="pre">&gt;</span>Due Dec 4, 2026 at 11:55 PM</span><span class="row"><span class="pre">&gt;</span><span class="pink">$5.00</span> to Casher if missed</span><span class="row"><span class="pre">&gt;</span>Repeats daily, no end date</span></p></div>
+
+<div class="card"><div class="label">G · Chips / tags</div><div class="t">Exercise</div><p class="sub" style="margin:0">Due Dec 4, 2026 at 11:55 PM<br><span class="chip"><span class="pink">$5.00</span> to Casher if missed</span><span class="chip">Repeats daily, no end date</span></p></div>
+
+<div class="card"><div class="label">H · Thin hairline bar (not a letter shape)</div><div class="t">Exercise</div><p class="sub" style="margin:0">Due Dec 4, 2026 at 11:55 PM<span class="bar"></span><span class="pink">$5.00</span> to Casher if missed<span class="bar"></span>repeats daily, no end date</p></div>
+
+<div class="card"><div class="label">I · Dashed rule between (matches .rule)</div><div class="t">Exercise</div><p class="sub" style="margin:0">Due Dec 4, 2026 at 11:55 PM</p><div class="rule"></div><p class="sub" style="margin:0"><span class="pink">$5.00</span> to Casher if missed</p><div class="rule"></div><p class="sub" style="margin:0">Repeats daily, no end date</p></div>
+</body></html>
