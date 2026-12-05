@@ -220,6 +220,8 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
 .input:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 10px rgba(255, 171, 99, 0.45); }
 .input::placeholder { color: rgba(255, 171, 99, 0.4); }
 select.input option { background: #06356e; color: var(--amber); }
+/* iOS zooms the page when a focused field's font is under 16px, and pinch is disabled so it never zooms back out. */
+@media (pointer: coarse) { .input { font-size: max(16px, 1em); } }
 
 .cols { display: grid; gap: 0.7em; grid-template-columns: 1fr; }
 @container (min-width: 520px) { .cols { grid-template-columns: 1fr 1fr; } }
