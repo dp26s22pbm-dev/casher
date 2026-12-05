@@ -39,6 +39,9 @@ model Goal {
   status        String    @default("active") // active | completed | missed
   completedAt   DateTime?
   settledAt     DateTime?
+  // Set on an occurrence that was rolled forward from an earlier one. Only goals the user created by hand
+  // (null) get the "Changed your mind?" delete window, otherwise a repeating goal could be dodged.
+  previousGoalId String?
   createdAt     DateTime  @default(now())
   penalty       Penalty?
 
