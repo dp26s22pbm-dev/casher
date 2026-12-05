@@ -98,17 +98,26 @@ export default function BackgroundAudio() {
     const graph = graphRef.current;
     if (!graph) return;
 
-    // A context starts suspended until the visitor interacts.
+    // A context starts suspended until the visitor interacts. iOS (Safari and Chrome) can also suspend or "interrupt" it
+    // later, e.g. around a page navigation, so the listeners stay for the life of the page and every tap or key press
+    // wakes the context and the music again.
     const events = ["click", "keydown", "touchstart"] as const;
-    const removeListeners = () => events.forEach((e) => document.removeEventListener(e, resume));
     function resume() {
-      graph!.ctx.resume().then(() => graph!.ctx.state === "running" && removeListeners()).catch(() => {});
+      if (graph!.ctx.state !== "running") graph!.ctx.resume().catch(() => {});
+      const music = ref.current;
+      if (music && music.paused && music.src) music.play().catch(() => {});
     }
     events.forEach((e) => document.addEventListener(e, resume));
+    // Wake the context as soon as the browser suspends it, and when the tab comes back to the foreground.
+    const onState = () => { if (graph!.ctx.state !== "running" && graph!.ctx.state !== "closed") resume(); };
+    graph.ctx.addEventListener("statechange", onState);
+    document.addEventListener("visibilitychange", onState);
     resume();
 
     return () => {
-      removeListeners();
+      events.forEach((e) => document.removeEventListener(e, resume));
+      graph.ctx.removeEventListener("statechange", onState);
+      document.removeEventListener("visibilitychange", onState);
       closeTimerRef.current = setTimeout(() => {
         graph.ctx.close().catch(() => {});
         if (graphRef.current === graph) graphRef.current = null;
@@ -160,7 +169,12 @@ export default function BackgroundAudio() {
       if (++failures < TRACKS.length) next();
     };
     const onPlaying = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
+    // The sound is only ever muted, never paused, so a pause is the browser's doing (iOS does this); start it again.
+    // If the browser refuses without a tap, the listeners above retry on the next tap.
+    const onPause = () => {
+      setPlaying(false);
+      if (!audio.ended) audio.play().catch(() => events.forEach((e) => document.addEventListener(e, tryPlay)));
+    };
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("error", onError);
     audio.addEventListener("playing", onPlaying);
