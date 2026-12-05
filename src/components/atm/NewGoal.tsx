@@ -11,7 +11,11 @@ const STEPS = ["Goal", "Deadline", "Stakes", "Confirm"];
 const pad = (n: number) => String(n).padStart(2, "0");
 // datetime-local wants local time without a zone.
 const toLocalInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const inFuture = (hours: number) => toLocalInput(new Date(Date.now() + hours * 3_600_000));
+/** Move the current deadline (or now, if unset) by `hours`. */
+const shift = (current: string, hours: number) => {
+  const base = current ? new Date(current).getTime() : Date.now();
+  return toLocalInput(new Date((Number.isNaN(base) ? Date.now() : base) + hours * 3_600_000));
+};
 const formatWhen = (v: string) => new Date(v).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const formatDay = (v: string) => new Date(`${v}T00:00`).toLocaleDateString(undefined, { dateStyle: "medium" });
 const formatTime = (hhmm: string) => new Date(`2000-01-01T${hhmm}`).toLocaleTimeString(undefined, { timeStyle: "short" });
@@ -153,11 +157,15 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
                 <span className="t-sub">Finish by</span>
                 <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="input" />
               </label>
-              <div className="row wrap">
-                <button type="button" className="key ghost center !w-auto" onClick={() => setDeadline(inFuture(1))}>+1 hour</button>
-                <button type="button" className="key ghost center !w-auto" onClick={() => setDeadline(inFuture(24))}>+1 day</button>
-                <button type="button" className="key ghost center !w-auto" onClick={() => setDeadline(inFuture(24 * 7))}>+1 week</button>
-              </div>
+              {([-1, 1] as const).map((sign) => (
+                <div key={sign} className="row wrap" role="group" aria-label={sign < 0 ? "Subtract time" : "Add time"}>
+                  {([["hour", 1], ["day", 24], ["week", 24 * 7]] as const).map(([unit, hours]) => (
+                    <button key={unit} type="button" className="key center grow" onClick={() => setDeadline(shift(deadline, sign * hours))}>
+                      {sign < 0 ? "-" : "+"}1 {unit}
+                    </button>
+                  ))}
+                </div>
+              ))}
             </>
           ) : (
             <>
