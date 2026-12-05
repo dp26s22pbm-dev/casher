@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usd } from "@/lib/format";
 import { MIN_PENALTY_DOLLARS, MAX_PENALTY_DOLLARS } from "@/lib/limits";
@@ -48,6 +48,13 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
   const [amount, setAmount] = useState("10");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  // The screen scrolls inside .atm-content, which keeps its scroll position when the step
+  // changes. Start each step at the top.
+  useEffect(() => {
+    topRef.current?.closest(".atm-content")?.scrollTo({ top: 0 });
+  }, [step]);
 
   // For a repeating goal the first deadline is derived from the daily/weekly cutoff.
   const first = recurrence === "none" ? (deadline ? new Date(deadline) : null) : firstOccurrence(cutoff, recurrence === "weekly" ? weekday : null);
@@ -120,7 +127,7 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
 
   return (
     <form onSubmit={next} className="contents">
-      <div>
+      <div ref={topRef}>
         <h1 className="t-title">New goal</h1>
         <p className="t-sub mt-[0.3em]" aria-live="polite">
           Step {step + 1} of {STEPS.length}: {STEPS[step]}
