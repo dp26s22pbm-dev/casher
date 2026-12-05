@@ -10,6 +10,9 @@ const MUTE_KEY = "casher:muted";
 const MUSIC_VOLUME_DESKTOP = 0.3;
 const MUSIC_VOLUME_TOUCH = 0.1;
 
+/** Turned off for now. Set to true to bring back the random doorbell. */
+const DOORBELL_ENABLED = false;
+
 /** The doorbell rings at random, between these many milliseconds after the last ring (or after load). */
 const DOORBELL_MIN_MS = 20_000;
 const DOORBELL_MAX_MS = 70_000;
@@ -178,7 +181,7 @@ export default function BackgroundAudio() {
   // Ring the doorbell at random intervals while the music is playing and not muted.
   useEffect(() => {
     const bell = bellRef.current;
-    if (!bell) return;
+    if (!bell || !DOORBELL_ENABLED) return;
     bell.src = DOORBELL_SOUND;
     if (!graphRef.current) bell.volume = Math.min(1, musicVolume() * DOORBELL_BOOST);
     let timer: ReturnType<typeof setTimeout>;
