@@ -217,6 +217,23 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
   text-shadow: inherit;
   color-scheme: dark;
 }
+/* iOS Safari renders date/time inputs with its own inner layout: the text sits high and the box can overflow. Normalize them to match text inputs. */
+.input[type="datetime-local"], .input[type="time"], .input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.6em;
+  line-height: 1.4;
+  text-align: center;
+}
+.input[type="datetime-local"]::-webkit-date-and-time-value, .input[type="time"]::-webkit-date-and-time-value, .input[type="date"]::-webkit-date-and-time-value {
+  text-align: center;
+  min-height: 1.4em;
+  margin: 0;
+}
+.input[type="datetime-local"]::-webkit-datetime-edit, .input[type="time"]::-webkit-datetime-edit, .input[type="date"]::-webkit-datetime-edit { padding: 0; }
 .input:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 10px rgba(255, 171, 99, 0.45); }
 .input::placeholder { color: rgba(255, 171, 99, 0.4); }
 select.input option { background: #06356e; color: var(--amber); }
