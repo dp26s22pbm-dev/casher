@@ -84,6 +84,7 @@ export async function settleOverdueGoals(db: PrismaClient, provider: PaymentProv
           deadline: next,
           recurrence: goal.recurrence,
           endsAt: goal.endsAt,
+          previousGoalId: goal.id,
         },
       });
     }
@@ -116,6 +117,7 @@ export async function completeGoal(db: PrismaClient, userId: string, goalId: str
         deadline: next,
         recurrence: goal.recurrence,
         endsAt: goal.endsAt,
+        previousGoalId: goal.id,
       },
     });
   }

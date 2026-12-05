@@ -122,3 +122,17 @@ test("cannot stop a one-off goal, someone else's goal, or an overdue goal", asyn
   const late = await mkGoal(u.id, past(1), "daily");
   assert.equal((await stopRepeating(db, u.id, late.id)).ok, false);
 });
+
+test("rolled-forward occurrences link back to the settled one, so they get no delete window", async () => {
+  const u = await mkUser(true);
+  const done = await mkGoal(u.id, future(5), "daily");
+  assert.equal(done.previousGoalId, null); // a hand-made goal keeps its delete window
+  assert.deepEqual(await completeGoal(db, u.id, done.id), { ok: true });
+  const afterDone = await db.goal.findFirstOrThrow({ where: { userId: u.id, status: "active" } });
+  assert.equal(afterDone.previousGoalId, done.id);
+
+  const missed = await mkGoal(u.id, future(1), "daily");
+  await settleOverdueGoals(db, new MockProvider(), future(2));
+  const afterMiss = await db.goal.findFirstOrThrow({ where: { userId: u.id, status: "active", previousGoalId: missed.id } });
+  assert.equal(afterMiss.recurrence, "daily");
+});

@@ -31,7 +31,7 @@ export default async function DashboardPage() {
     endsAt: g.endsAt?.toISOString() ?? null,
     status: g.status,
     // Time left to delete, measured on the server clock so a wrong phone clock or a refresh can't change it.
-    removeMs: g.status === "active" ? Math.max(0, g.createdAt.getTime() + GOAL_GRACE_MS - Date.now()) : 0,
+    removeMs: g.status === "active" && !g.previousGoalId ? Math.max(0, g.createdAt.getTime() + GOAL_GRACE_MS - Date.now()) : 0,
     penalty: g.penalty
       ? { status: g.penalty.status, amountCents: g.penalty.amountCents, errorMessage: g.penalty.errorMessage }
       : null,
