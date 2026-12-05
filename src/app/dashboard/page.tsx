@@ -26,6 +26,7 @@ export default async function DashboardPage() {
     title: g.title,
     description: g.description,
     deadline: g.deadline.toISOString(),
+    completedAt: g.completedAt?.toISOString() ?? null,
     penaltyCents: g.penaltyCents,
     recurrence: g.recurrence,
     endsAt: g.endsAt?.toISOString() ?? null,

@@ -13,6 +13,8 @@ export type GoalView = {
   title: string;
   description: string;
   deadline: string;
+  /** When the user marked the goal done; null if not completed. */
+  completedAt: string | null;
   penaltyCents: number;
   recurrence: string;
   endsAt: string | null;
@@ -204,7 +206,7 @@ export default function Dashboard({ email, card, consented, termsUpdated, unpaid
                 <span className="text-[1.1em]">{g.title}</span>
                 <span className={g.status === "completed" ? "t-cyan" : "t-pink"}>{g.status === "completed" ? "DONE" : "MISSED"}</span>
               </p>
-              <p className="t-sub"><LocalTime iso={g.deadline} /></p>
+              <p className="t-sub"><LocalTime iso={g.status === "completed" && g.completedAt ? g.completedAt : g.deadline} /></p>
               {g.status === "missed" && g.penalty && (
                 <p className="t-sub !normal-case">
                   {g.penalty.status === "succeeded" && `Casher collected ${usd(g.penalty.amountCents)}. Thanks!`}
