@@ -165,15 +165,16 @@ export default function Dashboard({ email, card, consented, termsUpdated, unpaid
             <div key={g.id} className="panel space-y-[0.5em]">
               <p className="text-[1.15em]">{g.title}</p>
               {g.description && <p className="t-sub !normal-case">{g.description}</p>}
-              <p className="t-sub">
-                Due <LocalTime iso={g.deadline} /> | <span className="t-pink">{usd(g.penaltyCents)}</span> to Casher if missed
+              <div className="t-sub space-y-[0.2em]">
+                <p><span className="t-amber">&gt;</span> Due <LocalTime iso={g.deadline} /></p>
                 {g.recurrence !== "none" && (
-                  <>
-                    {` | repeats ${g.recurrence}, `}
+                  <p>
+                    <span className="t-amber">&gt;</span> Repeats {g.recurrence},{" "}
                     {g.endsAt ? <>until <LocalTime iso={g.endsAt} dateOnly /></> : "no end date"}
-                  </>
+                  </p>
                 )}
-              </p>
+                <p><span className="t-amber">&gt;</span> <span className="t-pink">{usd(g.penaltyCents)}</span> to Casher if missed</p>
+              </div>
               <GoalActions id={g.id} removeMs={g.removeMs} canStop={g.recurrence !== "none" && !(g.endsAt && new Date(g.endsAt) <= new Date(g.deadline))} onNotice={say} />
             </div>
           ))}

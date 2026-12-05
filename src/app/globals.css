@@ -168,6 +168,7 @@ body { font-family: var(--font-atm), ui-monospace, Menlo, Consolas, monospace; c
 /* ------------------------------ type ------------------------------ */
 .t-title { font-size: 1.55em; line-height: 1.1; letter-spacing: 0.1em; text-transform: uppercase; }
 .t-sub { color: var(--paper); text-shadow: none; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85em; }
+.t-amber { color: var(--amber); }
 .t-cyan { color: var(--cyan); text-shadow: 0 0 6px rgba(92, 243, 255, 0.5); }
 .t-pink { color: var(--pink); text-shadow: 0 0 6px rgba(255, 116, 228, 0.5); }
 .t-caps { text-transform: uppercase; letter-spacing: 0.06em; }
