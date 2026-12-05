@@ -6,6 +6,7 @@ import { MIN_PENALTY_DOLLARS, MAX_PENALTY_DOLLARS } from "@/lib/limits";
 
 type Recurrence = "none" | "daily" | "weekly";
 const AMOUNTS = [5, 10, 20, 50, 100];
+const DEFAULT_CUTOFF = "23:55";
 const STEPS = ["Goal", "Deadline", "Stakes", "Confirm"];
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -37,9 +38,10 @@ export default function NewGoal({ cardLabel, onDone, onCancel }: { cardLabel: st
   const [step, setStep] = useState(0);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [deadline, setDeadline] = useState("");
+  // Every goal defaults to the next 11:55 PM.
+  const [deadline, setDeadline] = useState(() => toLocalInput(firstOccurrence(DEFAULT_CUTOFF, null)!));
   const [recurrence, setRecurrence] = useState<Recurrence>("none");
-  const [cutoff, setCutoff] = useState("23:55");
+  const [cutoff, setCutoff] = useState(DEFAULT_CUTOFF);
   const [weekday, setWeekday] = useState(1);
   const [ends, setEnds] = useState<"never" | "date">("never");
   const [endDate, setEndDate] = useState("");
