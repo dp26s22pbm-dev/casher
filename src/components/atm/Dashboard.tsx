@@ -51,7 +51,7 @@ export default function Dashboard({ email, card, consented, termsUpdated, unpaid
 
   useEffect(() => {
     if (!notice) return;
-    const id = setTimeout(() => setNotice(""), 5000);
+    const id = setTimeout(() => setNotice(""), 8000);
     return () => clearTimeout(id);
   }, [notice]);
 
@@ -111,7 +111,7 @@ export default function Dashboard({ email, card, consented, termsUpdated, unpaid
       <button className="key ghost foot-eject" onClick={eject}>Eject card</button>
     </div>
   );
-  const status = <p className="msg t-cyan" role="status">{notice && `> ${notice.toUpperCase()}`}</p>;
+  const status = <p key={notice} className={`msg t-cyan${notice ? " msg-fade" : ""}`} role="status">{notice && `> ${notice.toUpperCase()}`}</p>;
 
   if (screen === "bye") {
     return (

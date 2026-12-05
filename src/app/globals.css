@@ -262,6 +262,9 @@ select.input option { background: #06356e; color: var(--amber); }
 .foot { margin-top: auto; padding-top: 0.6em; display: flex; flex-wrap: wrap; gap: 0.7em; justify-content: space-between; align-items: center; }
 .foot .key { width: auto; }
 .msg { min-height: 1.35em; }
+.msg-fade { animation: msg-fade 8s ease-out forwards; }
+@keyframes msg-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .msg-fade { animation: none; } }
 
 /* Boombox speakers: invisible hit areas over the photo that toggle the music's mute. */
 .atm-speaker {
